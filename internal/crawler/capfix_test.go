@@ -124,6 +124,7 @@ func TestHostEntriesRaisedKeepsDefaultEntries(t *testing.T) {
 
 // 照着面板的两条建议 (每主机 + 合计) 一起调, 默认采纳的入口也一个都不能丢, 而且不再撞顶。
 func TestHostAdviceFollowedKeepsDefaultsAndStopsTruncating(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts := capShapeHosts(t, 30, capNewsAndAreas(12, 8))
 	def, dc := capRun(t, apex, hosts, nil, 100)
 	adv := dc.CapAdvice()
@@ -150,6 +151,7 @@ func TestHostAdviceFollowedKeepsDefaultsAndStopsTruncating(t *testing.T) {
 // 两条建议必须成套: 合计要按"每主机调到建议值之后"算, 不能按当前的每主机上限算。
 // 30 个主机各 25 个互不相同的候选: 默认每主机 15 -> 450 条被合计 300 压到 300; 每主机调到 25 后需要 750。
 func TestHostAdviceIsJointlySufficient(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts := capShapeHosts(t, 30, func(o string) []string {
 		var locs []string
 		for j := 0; j < 25; j++ {
@@ -196,6 +198,7 @@ func TestHostAdviceWarnsTotalBeforeItBinds(t *testing.T) {
 // 每主机建议不能超过「每主机页数」的一半, 合计也按夹住之后的每主机算。
 // 20 个主机各 60 个候选, 每主机页数 50 (一半 25): 默认 20 x 15 = 300; 调到 25 后 500。
 func TestHostAdviceIsClampedByPagesPerHost(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts := capShapeHosts(t, 20, func(o string) []string {
 		var locs []string
 		for j := 0; j < 60; j++ {
@@ -226,6 +229,7 @@ func TestHostAdviceIsClampedByPagesPerHost(t *testing.T) {
 // 控制: 不调任何上限时, 两种候选形状 (超过 / 不超过默认名额) 的交出顺序与写明默认值的设置一字不差,
 // 候选不超过默认名额的主机仍按文档顺序 (没有被新逻辑改成轮转)。
 func TestHostEntriesDefaultOrderUnchanged(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex := wktHostSite(t, nil, nil)
 	var hosts []*wktSite
 	for i := 0; i < 6; i++ {
@@ -409,6 +413,7 @@ func TestHostKeepOrder(t *testing.T) {
 // 就会被当成"缺省"或再被老规则压回去, 照办等于没调。审查里的形状: 18 个主机各 15 条, 预算三万 ->
 // 默认只采纳 150 条, 建议 270, 填 270 仍然只有 150。
 func TestHostTotalAdviceWorksUnderSmallBudget(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	for _, tc := range []struct {
 		name         string
 		hosts        int

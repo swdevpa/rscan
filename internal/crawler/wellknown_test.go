@@ -73,6 +73,21 @@ func wktListener() net.Listener {
 	return l
 }
 
+// wktNeedsOwnHosts skips a test that needs each site on its own loopback address.
+//
+// Per-host caps are keyed by hostname without port. Linux and Windows route all
+// of 127.0.0.0/8 to loopback; macOS only configures 127.0.0.1, so wktListener
+// falls back to it and every "host" becomes the same one in the accounting.
+// Tests that assert on per-host numbers cannot hold there.
+func wktNeedsOwnHosts(t *testing.T) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.2:0")
+	if err != nil {
+		t.Skip("needs one loopback address per test site (127.0.0.0/8); not available on this system")
+	}
+	l.Close()
+}
+
 // newWktSite 起一个站点。handler 拿到的 origin 是站点自己的地址, 方便在 sitemap 里写绝对地址。
 func newWktSite(t *testing.T, handler func(w http.ResponseWriter, r *http.Request, origin string)) *wktSite {
 	t.Helper()

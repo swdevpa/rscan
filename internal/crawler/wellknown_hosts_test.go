@@ -138,6 +138,7 @@ func TestDiscoveredHostRequestCostIsBounded(t *testing.T) {
 // 读取是并发的, 而且并发数有上限: 几十个主机不能排成一条长队让抓取白屏几分钟,
 // 也不能一下子把几十个连接同时打出去。
 func TestDiscoveredHostsAreReadConcurrentlyAndBounded(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	var inflight, peak atomic.Int32
 	slow := func(t *testing.T) *wktSite {
 		return newWktSite(t, func(w http.ResponseWriter, r *http.Request, o string) {
@@ -230,6 +231,7 @@ func TestDiscoveredHostSeedsAreSampledByFirstSegment(t *testing.T) {
 
 // 合计最多 300 个入口, 而且按轮转均摊: 主机多了每家分到的少, 但谁也不会被排在前面的吃光。
 func TestDiscoveredSeedsTotalCapIsFair(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex := wktHostSite(t, nil, nil)
 	var hosts []*wktSite
 	for i := 0; i < 30; i++ {
@@ -540,6 +542,7 @@ func TestDiscoveredHostsReportProgress(t *testing.T) {
 
 // 目标源已经采纳的入口, 已发现主机的 sitemap 再列一遍时不重复采纳, 也不白占主机配额。
 func TestDiscoveredSeedsSkipWhatTargetAlreadyAdopted(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex := wktAdminSite(t)
 	h := newWktSite(t, func(w http.ResponseWriter, r *http.Request, o string) {
 		switch r.URL.Path {
