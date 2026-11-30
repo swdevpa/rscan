@@ -16,12 +16,12 @@ func TestEntryOnlyScanIsNotTrustworthyEvenWithPathPoints(t *testing.T) {
 		t.Error("只抓到入口页、没有任何带参数端点的扫描不可信")
 	}
 	w := r.Warning()
-	if w == "" || !strings.Contains(w, "只抓到入口页") {
+	if w == "" || !strings.Contains(w, "only the entry page was crawled") {
 		t.Errorf("应当给出入口页提示, 实际 %q", w)
 	}
 	var buf bytes.Buffer
 	r.WriteText(&buf)
-	if strings.Contains(buf.String(), "未发现 XSS 漏洞") || !strings.Contains(buf.String(), "没有得到有效结果") {
+	if strings.Contains(buf.String(), "No vulnerabilities found") || !strings.Contains(buf.String(), "No usable results") {
 		t.Errorf("文本报告的结论不对:\n%s", buf.String())
 	}
 }
@@ -55,14 +55,14 @@ func TestWarningNamesOffsiteRedirect(t *testing.T) {
 		Entry: []EntryOutcome{{URL: "https://www.t.example/", Status: 302, Redirect: "idp.example.net"}},
 	}}
 	w := Build(nil, time.Now(), nil, s).Warning()
-	for _, want := range []string{"入口 302 -> idp.example.net (超出作用域)", "扫描没有进入站点", `--scope "idp.example.net"`, "--cookie", "https://www.t.example/"} {
+	for _, want := range []string{"entry 302 -> idp.example.net (out of scope)", "never got into the site", `--scope "idp.example.net"`, "--cookie", "https://www.t.example/"} {
 		if !strings.Contains(w, want) {
 			t.Errorf("警告里缺 %q:\n%s", want, w)
 		}
 	}
 	// 对照: 没有账目时还是原来那段"纯接口主机"的说明, 一个字没变。
 	plain := Build(nil, time.Now(), nil, Summary{Pages: 1, InjectionPoints: 1}).Warning()
-	if !strings.Contains(plain, "纯接口主机的典型形态") || strings.Contains(plain, "idp.example.net") {
+	if !strings.Contains(plain, "typical of an API-only host") || strings.Contains(plain, "idp.example.net") {
 		t.Errorf("没有账目时应当是原来的说明: %q", plain)
 	}
 }
@@ -72,11 +72,11 @@ func TestWarningNamesEntryErrorStatus(t *testing.T) {
 		Entry: []EntryOutcome{{URL: "https://t.example/", Status: 404}},
 	}}
 	w := Build(nil, time.Now(), nil, s).Warning()
-	if !strings.Contains(w, "入口返回 HTTP 404") {
+	if !strings.Contains(w, "entry returned HTTP 404") {
 		t.Errorf("警告里应当说入口返回 404: %q", w)
 	}
 	s.Diagnostics.Entry[0] = EntryOutcome{URL: "https://t.example/", Status: 301}
-	if w := Build(nil, time.Now(), nil, s).Warning(); !strings.Contains(w, "入口返回 301 跳转") {
+	if w := Build(nil, time.Now(), nil, s).Warning(); !strings.Contains(w, "entry returned a 301 redirect") {
 		t.Errorf("站内跳转没跟进的入口应当单独说: %q", w)
 	}
 }
@@ -85,7 +85,7 @@ func TestWarningNamesEntryErrorStatus(t *testing.T) {
 func TestEntryOnlyWithCapDoesNotClaimDepthIsUseless(t *testing.T) {
 	s := Summary{Pages: 1, InjectionPoints: 1, Coverage: &Coverage{DepthCapped: 12}}
 	w := Build(nil, time.Now(), nil, s).Warning()
-	if strings.Contains(w, "加大深度没有用") || !strings.Contains(w, "上限截断") {
+	if strings.Contains(w, "Raising the depth will not help") || !strings.Contains(w, "cut off by a limit") {
 		t.Errorf("被深度截断时应当提示调上限: %q", w)
 	}
 }
@@ -97,7 +97,7 @@ func TestZeroPageWarningNamesDominantFailureClass(t *testing.T) {
 		{Class: ErrClassTimeout, Count: 2},
 	}}}
 	w := Build(nil, time.Now(), nil, Summary{Pages: 0, Diagnostics: d}).Warning()
-	for _, want := range []string{"一个页面都没抓到", "主要原因: 连接被拒绝 (refused), 共 7 次", "connectex", "协议"} {
+	for _, want := range []string{"not a single page was crawled", "Main cause: connection refused (refused), 7 times", "connectex", "scheme"} {
 		if !strings.Contains(w, want) {
 			t.Errorf("0 页警告里缺 %q:\n%s", want, w)
 		}
@@ -105,11 +105,11 @@ func TestZeroPageWarningNamesDominantFailureClass(t *testing.T) {
 	// 入口自己被挡在门外
 	d2 := &Diagnostics{Entry: []EntryOutcome{{URL: "http://t.example/logout", Class: ErrClassSkippedDangerous}}}
 	w2 := Build(nil, time.Now(), nil, Summary{Pages: 0, Diagnostics: d2}).Warning()
-	if !strings.Contains(w2, "破坏性操作关键字") || !strings.Contains(w2, "一个请求都没发") {
+	if !strings.Contains(w2, "destructive keyword") || !strings.Contains(w2, "not a single request was sent") {
 		t.Errorf("入口被危险关键字挡下时应当说清楚: %q", w2)
 	}
 	// 对照: 没有账目的 0 页警告一个字没变。
-	if got := Build(nil, time.Now(), nil, Summary{Pages: 0}).Warning(); got != "扫描未能进行: 一个页面都没抓到。请确认目标可达, 以及作用域配置是否正确。" {
+	if got := Build(nil, time.Now(), nil, Summary{Pages: 0}).Warning(); got != "Scan could not run: not a single page was crawled. Check that the target is reachable and that the scope is correct." {
 		t.Errorf("没有账目时 0 页警告变了: %q", got)
 	}
 }

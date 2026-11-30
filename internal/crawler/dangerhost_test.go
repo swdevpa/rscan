@@ -33,7 +33,7 @@ func TestRunAdmitsStartURLWhoseHostContainsKeyword(t *testing.T) {
 		cancel()
 		_ = c.Run(ctx)
 
-		if n := sink.count("被跳过"); n != 0 {
+		if n := sink.count("fed URLs skipped"); n != 0 {
 			t.Errorf("%s: 起始地址被当成越界/破坏性跳过了: %v", target, sink.lines)
 		}
 		if !c.seenURL[normalizeURL(target)] {
@@ -58,7 +58,7 @@ func TestRunAdmitsStartURLWhoseHostContainsKeyword(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		_ = c.Run(ctx)
-		if sink.count("被跳过") != 1 || c.seenURL[normalizeURL(target)] {
+		if sink.count("fed URLs skipped") != 1 || c.seenURL[normalizeURL(target)] {
 			t.Errorf("%s: 路径上有破坏性关键字, 必须被跳过: %v", target, sink.lines)
 		}
 	}

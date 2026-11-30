@@ -36,7 +36,7 @@ var (
 	recycleRetryAfter = 5 * time.Minute
 )
 
-var errBrowserClosed = errors.New("浏览器已关闭")
+var errBrowserClosed = errors.New("browser closed")
 
 // gen 是浏览器的一"代": 一个浏览器进程树, 加它专属的临时用户目录。
 //
@@ -191,7 +191,7 @@ func (p *genPool) recycle(old *gen) {
 		p.retryAt = p.now().Add(recycleRetryAfter)
 		p.mu.Unlock()
 		if err != nil && p.ctx.Err() == nil {
-			p.logf("浏览器回收失败, 继续用当前这个: %v", err)
+			p.logf("browser recycle failed, keeping the current one: %v", err)
 		}
 		return
 	}
@@ -219,7 +219,7 @@ func (p *genPool) recycle(old *gen) {
 	if cb := p.onNewGen; cb != nil {
 		cb(ng)
 	}
-	p.logf("浏览器已回收: 旧的开过 %d 个标签页、存活 %s, 换了新的", old.tabs.Load(), p.now().Sub(old.born).Round(time.Second))
+	p.logf("browser recycled: old one opened %d tabs and lived %s, started a new one", old.tabs.Load(), p.now().Sub(old.born).Round(time.Second))
 	if stopOld {
 		go func() {
 			defer p.stops.Done()

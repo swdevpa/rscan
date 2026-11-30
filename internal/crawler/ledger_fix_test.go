@@ -556,7 +556,7 @@ func ldCancelAtFirstPage(t *testing.T, maxDepth int, links int, setup func(*Craw
 	defer cancel()
 	fired := false
 	c.Progress = func(done, queued int, target, note string) {
-		if !fired && strings.HasPrefix(note, "状态 ") {
+		if !fired && strings.HasPrefix(note, "status ") {
 			fired = true
 			cancel()
 		}
@@ -673,7 +673,7 @@ func TestLedgerLeftoverAtLateSeedsBoundary(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	c.Progress = func(done, queued int, target, note string) {
-		if strings.Contains(target, "/seed") && strings.HasPrefix(note, "状态 ") {
+		if strings.Contains(target, "/seed") && strings.HasPrefix(note, "status ") {
 			cancel()
 		}
 	}

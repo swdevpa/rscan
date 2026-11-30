@@ -180,10 +180,10 @@ func TestWatchCapsSpeaksOnceAndNotifies(t *testing.T) {
 	if got := sink.capsCopy(); len(got) != 1 || got[0] != CapPages {
 		t.Errorf("应当只通知一次页数撞顶, 实际 %v", got)
 	}
-	if n := strings.Count(sink.joined(), "已达到页数上限"); n != 1 {
+	if n := strings.Count(sink.joined(), "page limit reached"); n != 1 {
 		t.Errorf("同一提示应当只说一次, 实际 %d 次:\n%s", n, sink.joined())
 	}
-	if !strings.Contains(sink.joined(), "最多页数") {
+	if !strings.Contains(sink.joined(), "max pages") {
 		t.Errorf("提示要点名该调哪个参数:\n%s", sink.joined())
 	}
 
@@ -212,7 +212,7 @@ func TestWatchCapsWorksWithPlainSink(t *testing.T) {
 	go func() { time.Sleep(200 * time.Millisecond); close(done) }()
 	watchCaps(ctx, done, nil, cfg, cw, cli, sink)
 
-	if got := sink.joined(); !strings.Contains(got, "已达到页数上限") {
+	if got := sink.joined(); !strings.Contains(got, "page limit reached") {
 		t.Errorf("没有 CapNotifier 时日志里也要有提示:\n%s", got)
 	}
 }
@@ -256,7 +256,7 @@ func TestWatchCapsBudgetWarning(t *testing.T) {
 	if !found {
 		t.Fatalf("预算用尽却没通知: %v", sink.capsCopy())
 	}
-	if !strings.Contains(sink.joined(), "无回显") {
+	if !strings.Contains(sink.joined(), "no reflection") {
 		t.Errorf("预算耗尽的提示要点明进度里的「无回显」不可信:\n%s", sink.joined())
 	}
 }
@@ -309,12 +309,12 @@ func TestHostCapNamesWording(t *testing.T) {
 		}
 		return hs
 	}
-	if got := hostCapNames(mk(2)); got != "h0.example.com、h1.example.com" {
+	if got := hostCapNames(mk(2)); got != "h0.example.com, h1.example.com" {
 		t.Errorf("两个主机不该带\"等\": %q", got)
 	}
 	got := hostCapNames(mk(5))
-	if !strings.HasPrefix(got, "h0.example.com、h1.example.com、h2.example.com 等共 5 个主机") ||
-		strings.Contains(got, "、等") {
+	if !strings.HasPrefix(got, "h0.example.com, h1.example.com, h2.example.com and others, 5 hosts in total") ||
+		strings.Contains(got, ", and others") {
 		t.Errorf("超过三个主机时措辞不对: %q", got)
 	}
 }

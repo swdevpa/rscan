@@ -102,7 +102,7 @@ func (hackerTarget) Fetch(ctx context.Context, c *http.Client, domain string) ([
 	}
 	// 免费额度用尽时返回的是一句提示而不是数据
 	if strings.Contains(body, "API count exceeded") || strings.Contains(body, "error") {
-		return nil, fmt.Errorf("免费额度已用尽")
+		return nil, fmt.Errorf("free quota used up")
 	}
 
 	var out []string

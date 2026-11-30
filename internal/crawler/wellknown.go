@@ -274,8 +274,8 @@ func (c *Crawler) seedTargetWellKnown(ctx context.Context) []string {
 	// 后面几种不同的入口一个也轮不到。
 	out := pickRoundRobin(pool, entryCap, shapeKey)
 	if len(out) < len(pool) || poolDropped > 0 {
-		c.Log("robots 与 sitemap 的候选地址 %d 条 (另有 %d 条没进候选池), 超过上限 %d, 按形状轮转采纳 %d 条"+
-			" (想多采纳: --sitemap-entries, 最大 %d; 网页版「站点入口数」)",
+		c.Log("robots and sitemap gave %d candidate URLs (%d more did not enter the pool), above the limit %d, adopted %d round-robin by shape"+
+			" (to adopt more: --sitemap-entries, max %d; web UI \"Site entries\")",
 			len(pool), poolDropped, entryCap, len(out), MaxSitemapEntriesOpt)
 	}
 	c.mu.Lock()
@@ -298,7 +298,7 @@ func (c *Crawler) harvestOrigin(ctx context.Context, origin string, lim harvestL
 	data, ok, err := c.fetchRawErr(ctx, origin+"/robots.txt", &st.requests)
 	if !ok && lim.stopOnNoSuchHost && cleanNoSuchHost(err) {
 		// 域名不存在: 同一个名字下的 sitemap 不可能存在, 再试只是多付一轮重试的代价。
-		c.Log("robots.txt: %s 域名不存在, 不再读它的 sitemap", origin)
+		c.Log("robots.txt: %s domain does not exist, not reading its sitemap", origin)
 		return st
 	}
 	if ok {
@@ -319,7 +319,7 @@ func (c *Crawler) harvestOrigin(ctx context.Context, origin string, lim harvestL
 		for _, m := range robotsSitemapRe.FindAllStringSubmatch(body, lim.declared) {
 			sitemaps = append(sitemaps, m[1])
 		}
-		c.Log("robots.txt: %s 采纳 %d 条路径, 声明 %d 个 sitemap", origin, paths, len(sitemaps))
+		c.Log("robots.txt: %s adopted %d paths, declares %d sitemaps", origin, paths, len(sitemaps))
 	}
 
 	if len(sitemaps) == 0 {
@@ -405,14 +405,14 @@ func (c *Crawler) harvestOrigin(ctx context.Context, origin string, lim harvestL
 			n++
 		}
 		if n > 0 {
-			c.Log("sitemap: %s 采纳 %d 条地址", shortenURL(sitemaps[i]), n)
+			c.Log("sitemap: %s adopted %d URLs", shortenURL(sitemaps[i]), n)
 		}
 	}
 	if notSitemap > 0 {
-		c.Log("sitemap: %s 的索引里有 %d 个子地址读下来不是 sitemap, 按页面入口处理", origin, notSitemap)
+		c.Log("sitemap: %s index has %d child URLs that are not sitemaps, treated as page entries", origin, notSitemap)
 	}
 	if st.unread > 0 {
-		c.Log("sitemap: %s 的索引里另有 %d 个子文件超出读取上限 (%d 个), 没有读取", origin, st.unread, lim.maxFiles)
+		c.Log("sitemap: %s index has %d more child files over the read limit (%d), not read", origin, st.unread, lim.maxFiles)
 	}
 	return st
 }
@@ -569,7 +569,7 @@ func (c *Crawler) seedDiscovered(ctx context.Context, already []string) []string
 	origins, skipped := c.discoveredOrigins()
 	origins, unreachable := c.dropUnreachableOrigins(origins)
 	if unreachable > 0 {
-		c.Log("通配符主机: 有 %d 个主机在第 0 层里自己的抓取全部因域名不存在或拨号失败, 不再读它们的 robots.txt 与 sitemap",
+		c.Log("wildcard hosts: %d hosts failed all their depth-0 fetches (domain does not exist or dial failed), not reading their robots.txt and sitemap",
 			unreachable)
 		c.mu.Lock()
 		c.wk.HostUnreachable = unreachable
@@ -592,8 +592,8 @@ func (c *Crawler) seedDiscovered(ctx context.Context, already []string) []string
 	n, lim := discoveredPlan(len(origins), share)
 	budgetSkipped := len(origins) - n
 	if budgetSkipped > 0 {
-		c.Log("通配符主机: 请求预算 %d 里这一步的份额只有 %d 个请求 (至多预算的 %d%%), "+
-			"%d 个主机里只读前 %d 个 (每主机最多 %d 个请求), 另 %d 个不读 (它们照常被抓取)",
+		c.Log("wildcard hosts: this step gets only %[2]d requests of the request budget %[1]d (at most %[3]d%% of the budget), "+
+			"reading only the first %[5]d of %[4]d hosts (at most %[6]d requests per host), %[7]d not read (they are still crawled)",
 			c.cfg.MaxRequests, share, discoveredSharePercent, len(origins), n, 1+lim.maxFiles, budgetSkipped)
 		if n == 0 {
 			c.mu.Lock()
@@ -603,10 +603,10 @@ func (c *Crawler) seedDiscovered(ctx context.Context, already []string) []string
 		}
 		origins = origins[:n]
 	}
-	c.Log("通配符主机: 读取 %d 个主机的 robots.txt 与 sitemap (并发 %d, 每主机最多 %d 个请求)",
+	c.Log("wildcard hosts: reading robots.txt and sitemap of %d hosts (concurrency %d, at most %d requests per host)",
 		len(origins), discoveredWorkers, 1+lim.maxFiles)
 	if skipped > 0 {
-		c.Log("通配符主机: 另有 %d 个主机超出读取上限 (%d 个), 没有读取", skipped, maxDiscoveredOrigins)
+		c.Log("wildcard hosts: %d more hosts over the read limit (%d), not read", skipped, maxDiscoveredOrigins)
 	}
 
 	// 已经是抓取入口的地址 (目标、喂入的 URL、目标源已经采纳的入口) 不再算作新入口:
@@ -757,25 +757,25 @@ feed:
 	c.wk = st
 	c.mu.Unlock()
 
-	c.Log("通配符主机: 读了 %d 个主机 (共 %d 个请求), 候选 %d 条, 采纳 %d 个入口 (每主机最多 %d, 合计最多 %d)",
+	c.Log("wildcard hosts: read %d hosts (%d requests), %d candidates, adopted %d entries (at most %d per host, %d total)",
 		st.Hosts, st.HostRequests, st.HostCands, len(out), quota, totalCap)
 	if st.HostQuotaDropped > 0 {
-		c.Log("通配符主机: 有 %d 个入口被每主机上限 (%d) 挡掉 (想多采纳: --host-entries, 最大 %d; 网页版「主机入口数·每主机」)",
+		c.Log("wildcard hosts: %d entries cut off by the per-host limit (%d) (to adopt more: --host-entries, max %d; web UI \"Host entries · per host\")",
 			st.HostQuotaDropped, quota, MaxHostEntriesOpt)
 	}
 	if st.HostTotalDropped > 0 {
-		c.Log("通配符主机: 有 %d 个入口被合计上限 (%d) 挡掉 (想多采纳: --host-entries-total, 最大 %d, 且不超过请求预算的 1/%d)",
+		c.Log("wildcard hosts: %d entries cut off by the total limit (%d) (to adopt more: --host-entries-total, max %d, and at most 1/%d of the request budget)",
 			st.HostTotalDropped, totalCap, MaxHostEntriesTotalOpt, hostEntriesTotalRaisedDiv)
 	}
 	if over := st.HostBudgetSkipped - budgetSkipped; over > 0 {
-		c.Log("通配符主机: 请求被重试后实际花掉的请求数已超过份额 (%d), 有 %d 个主机没有读", share, over)
+		c.Log("wildcard hosts: retries pushed the requests spent over the share (%d), %d hosts not read", share, over)
 	}
 	if st.HostTimedOut > 0 {
-		c.Log("通配符主机: 有 %d 个主机没读完 (整体时限 %v 或已取消), 它们的 robots.txt 与 sitemap 这次没有读",
+		c.Log("wildcard hosts: %d hosts not finished (overall time limit %v or cancelled), their robots.txt and sitemap were not read",
 			st.HostTimedOut, discoveredPhaseTimeout)
 	}
 	if capDropped > 0 {
-		c.Log("通配符主机: 有 %d 个入口因单主机页数上限 (%d) 没有采纳", capDropped, c.MaxPagesPerHost)
+		c.Log("wildcard hosts: %d entries not adopted because of the per-host page limit (%d)", capDropped, c.MaxPagesPerHost)
 	}
 	return out
 }
@@ -977,7 +977,7 @@ func (c *Crawler) dropUnreachableOrigins(origins []string) ([]string, int) {
 func (c *Crawler) crawlFirstLevel(ctx context.Context, base, already []string) (next []string, ran bool) {
 	defer c.wkLive.p.Store(nil)
 	if len(base) > 0 {
-		c.Log("抓取第 0 层, 本层 %d 个 URL", len(base))
+		c.Log("crawl depth 0: %d URLs", len(base))
 	}
 	found := c.fetchLevel(ctx, base)
 
@@ -988,7 +988,7 @@ func (c *Crawler) crawlFirstLevel(ctx context.Context, base, already []string) (
 		return nil, false
 	}
 	if len(extra) > 0 {
-		c.Log("抓取第 0 层 (续), 已发现主机的入口与途中到达的种子共 %d 个 URL", len(extra))
+		c.Log("crawl depth 0 (cont.): %d URLs from discovered-host entries and seeds that arrived meanwhile", len(extra))
 		found = append(found, c.fetchLevel(ctx, extra)...)
 	}
 	return c.collect(found), true

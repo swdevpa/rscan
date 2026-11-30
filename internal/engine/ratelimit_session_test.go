@@ -55,7 +55,7 @@ func TestCheckSessionRateLimitedIsInconclusive(t *testing.T) {
 		}
 		page(w, r)
 	})
-	if st != scanner.SessionNone || hits != 2 || !strings.Contains(strings.Join(logs, "\n"), "无法验证登录凭据: 目标在限速 (HTTP 429)") {
+	if st != scanner.SessionNone || hits != 2 || !strings.Contains(strings.Join(logs, "\n"), "Cannot verify the login credentials: the target is rate limiting (HTTP 429)") {
 		t.Errorf("第一次限速: state=%v hits=%d logs=%q", st, hits, logs)
 	}
 	// 第二次限速。
@@ -76,7 +76,7 @@ func TestCheckSessionRateLimitedIsInconclusive(t *testing.T) {
 	}
 	// 对照: 没有限速, 凭据生效, 与以前一样。
 	st, hits, logs = run(func(n int, w http.ResponseWriter, r *http.Request) { page(w, r) })
-	if st != scanner.SessionActive || hits != 2 || strings.Contains(strings.Join(logs, "\n"), "限速") {
+	if st != scanner.SessionActive || hits != 2 || strings.Contains(strings.Join(logs, "\n"), "rate limit") {
 		t.Errorf("没有限速: state=%v hits=%d logs=%q", st, hits, logs)
 	}
 }

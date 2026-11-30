@@ -131,11 +131,11 @@ func reportRateLimit(cov *report.Coverage, in rateLimitInputs, sink Sink) {
 	}
 	if in.HTTP.RateLimited > 0 {
 		sink.Log("")
-		sink.Log("提示: 目标对 %d 个请求 (共 %d 个应答) 返回了限速响应 (HTTP 429), 次数不多, 没有探测因此无法判断。",
+		sink.Log("Hint: the target answered %d requests (of %d responses) with a rate limit response (HTTP 429). That is few, and no probe became inconclusive because of it.",
 			in.HTTP.RateLimited, in.HTTP.Requests)
 	}
 	if in.PassiveLimited > 0 {
 		sink.Log("")
-		sink.Log("提示: 历史归档 / 被动情报源的查询被限速 %d 次, 归档地址可能没取全 (行为未变, 只是记下)。", in.PassiveLimited)
+		sink.Log("Hint: web archives / passive source queries were rate limited %d times, archive URLs may be incomplete (behavior unchanged, noted only).", in.PassiveLimited)
 	}
 }

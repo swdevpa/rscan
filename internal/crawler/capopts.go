@@ -112,17 +112,17 @@ func (o CapOptions) Validate() error {
 		name string
 		note string
 	}{
-		{o.DeepFetches, MaxDeepFetchesOpt, "深挖配额·全局 (deepFetches / --deep-fetches)", "0 表示按请求预算自动推算"},
-		{o.DeepPerHost, MaxDeepPerHostOpt, "深挖配额·每主机 (deepPerHost / --deep-per-host)", fmt.Sprintf("0 表示默认 %d", DefaultDeepPerHost)},
-		{o.SitemapEntries, MaxSitemapEntriesOpt, "站点入口数 (sitemapEntries / --sitemap-entries)", fmt.Sprintf("0 表示默认 %d", DefaultSitemapEntries)},
-		{o.HostEntries, MaxHostEntriesOpt, "主机入口数·每主机 (hostEntries / --host-entries)", fmt.Sprintf("0 表示默认 %d", DefaultHostEntries)},
-		{o.HostEntriesTotal, MaxHostEntriesTotalOpt, "主机入口数·合计 (hostEntriesTotal / --host-entries-total)", fmt.Sprintf("0 表示默认 %d", DefaultHostEntriesTotal)},
+		{o.DeepFetches, MaxDeepFetchesOpt, "Deep-mining quota · global (deepFetches / --deep-fetches)", "0 means derived from the request budget"},
+		{o.DeepPerHost, MaxDeepPerHostOpt, "Deep-mining quota · per host (deepPerHost / --deep-per-host)", fmt.Sprintf("0 means default %d", DefaultDeepPerHost)},
+		{o.SitemapEntries, MaxSitemapEntriesOpt, "Site entries (sitemapEntries / --sitemap-entries)", fmt.Sprintf("0 means default %d", DefaultSitemapEntries)},
+		{o.HostEntries, MaxHostEntriesOpt, "Host entries · per host (hostEntries / --host-entries)", fmt.Sprintf("0 means default %d", DefaultHostEntries)},
+		{o.HostEntriesTotal, MaxHostEntriesTotalOpt, "Host entries · total (hostEntriesTotal / --host-entries-total)", fmt.Sprintf("0 means default %d", DefaultHostEntriesTotal)},
 	} {
 		if c.val < 0 {
-			return fmt.Errorf("%s 取值 %d 无效: 不能为负数 (%s)", c.name, c.val, c.note)
+			return fmt.Errorf("%s value %d is invalid: must not be negative (%s)", c.name, c.val, c.note)
 		}
 		if c.val > c.max {
-			return fmt.Errorf("%s 取值 %d 太大: 最大 %d (%s)。每个名额都是一次真实请求加一份内存, 超大站点请拆成多次扫描", c.name, c.val, c.max, c.note)
+			return fmt.Errorf("%s value %d is too large: max %d (%s). Each slot costs a real request plus memory; split very large sites into several scans", c.name, c.val, c.max, c.note)
 		}
 	}
 	return nil
@@ -247,7 +247,7 @@ func (c *Crawler) SetCaps(o CapOptions) []string {
 		c.caps.deepFetches = v
 		c.deepBudget = v
 		if v < o.DeepFetches {
-			notes = append(notes, fmt.Sprintf("深挖全局配额 %d 超过天花板, 按 %d 执行 (请求预算 %d 的十分之一, 不低于自动值 %d)",
+			notes = append(notes, fmt.Sprintf("global deep-mining quota %d is above the ceiling, using %d (a tenth of the request budget %d, at least the auto value %d)",
 				o.DeepFetches, v, maxReq, deepBudgetFor(maxReq)))
 		}
 	}
@@ -259,7 +259,7 @@ func (c *Crawler) SetCaps(o CapOptions) []string {
 		c.caps.sitemapEntries = v
 		if v < o.SitemapEntries {
 			ceil, by := sitemapEntriesCeiling(maxPages, maxReq)
-			notes = append(notes, fmt.Sprintf("站点入口数 %d 超过天花板, 按 %d 执行 (受%s限制; 想再多请先加大它)",
+			notes = append(notes, fmt.Sprintf("site entries %d is above the ceiling, using %d (bound by %s; raise that first to get more)",
 				o.SitemapEntries, ceil, capBoundName(by)))
 		}
 	}
@@ -269,7 +269,7 @@ func (c *Crawler) SetCaps(o CapOptions) []string {
 	if o.HostEntriesTotal > 0 {
 		c.caps.hostTotal = o.HostEntriesTotal
 		if v := hostEntriesTotalFor(maxReq, o.HostEntriesTotal); v < o.HostEntriesTotal {
-			notes = append(notes, fmt.Sprintf("已发现主机合计入口数 %d 超过天花板, 按 %d 执行 (受请求预算 %d 限制)",
+			notes = append(notes, fmt.Sprintf("total entries for discovered hosts %d is above the ceiling, using %d (bound by request budget %d)",
 				o.HostEntriesTotal, v, maxReq))
 		}
 	}
@@ -280,11 +280,11 @@ func (c *Crawler) SetCaps(o CapOptions) []string {
 func capBoundName(by string) string {
 	switch by {
 	case "max_pages":
-		return "最多页数 (--max-pages) 的一半"
+		return "half of max pages (--max-pages)"
 	case "max_requests":
-		return "请求预算 (--max-requests) 的二十分之一"
+		return "a twentieth of the request budget (--max-requests)"
 	}
-	return "选项自己的最大值"
+	return "the option's own maximum"
 }
 
 // ---- 生效值的读取 (供各处闸门使用; 零值 = 默认) ----

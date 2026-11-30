@@ -112,9 +112,9 @@ func rlLalaRun(t *testing.T, window rlDecider, kind string) rlLalaNumbers {
 	}
 	for _, res := range r.Results {
 		switch {
-		case res == "无回显":
+		case res == "no reflection":
 			out.NoEcho++
-		case strings.HasPrefix(res, "无法判断"):
+		case strings.HasPrefix(res, "inconclusive"):
 			out.Inconcl++
 		}
 	}

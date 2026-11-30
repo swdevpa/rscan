@@ -140,12 +140,12 @@ func TestDeepQuotaTextNamesTheOption(t *testing.T) {
 	sink := &memSink{}
 	reportCaps(cfg, cw, 0, sink)
 	out := sink.joined()
-	for _, want := range []string{"--deep-per-host", "现为 30", ">= 41", "--max-requests", "深挖配额"} {
+	for _, want := range []string{"--deep-per-host", "share is 30", ">= 41", "--max-requests", "deep-fetch quota"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("结尾汇总缺 %q:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "每主机份额是固定的") {
+	if strings.Contains(out, "per-host share is fixed") {
 		t.Errorf("份额现在能调, 不该再说它是固定的:\n%s", out)
 	}
 	if strings.Contains(out, "--deep-fetches") {
@@ -195,7 +195,7 @@ func TestWellKnownTextNamesTheOptions(t *testing.T) {
 	target := wkCapsSite(t, 0, 620) // 620 条同一模板, 采纳上限 500
 	host := wkCapsSite(t, 22, 0)    // 22 个目录, 每主机上限 15
 	out := wkCapsReport(t, target, host)
-	for _, want := range []string{"上限 500", "--sitemap-entries", ">= 620", "--host-entries", ">= 22", "每主机最多 15 个"} {
+	for _, want := range []string{"limit 500", "--sitemap-entries", ">= 620", "--host-entries", ">= 22", "at most 15 per host"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("汇总缺 %q:\n%s", want, out)
 		}
@@ -242,7 +242,7 @@ func TestWellKnownSuggestedValuesFixTheTruncation(t *testing.T) {
 }
 
 // Options.Caps 经 engine.Run 真的传到爬虫: 全流程跑一遍, 默认取不全, 调大取全。
-// 全缺省 / 填默认值时日志里没有"高级上限"这一行 (默认扫描的输出一字不差)。
+// 全缺省 / 填默认值时日志里没有"Advanced limits"这一行 (默认扫描的输出一字不差)。
 func TestEngineRunWiresCaps(t *testing.T) {
 	count := func(caps crawler.CapOptions) (chunks int, log string) {
 		srv, hits := capRecSite(t, 40)
@@ -250,20 +250,20 @@ func TestEngineRunWiresCaps(t *testing.T) {
 		return chunkHits(hits()), sink.joined()
 	}
 	n, log := count(crawler.CapOptions{})
-	if n != 29 || strings.Contains(log, "高级上限") {
+	if n != 29 || strings.Contains(log, "Advanced limits") {
 		t.Errorf("默认应取回 29 个分包且不提高级上限: n=%d\n%s", n, log)
 	}
-	if n, log := count(crawler.CapOptions{DeepPerHost: 30, SitemapEntries: 500}); n != 29 || strings.Contains(log, "高级上限") {
+	if n, log := count(crawler.CapOptions{DeepPerHost: 30, SitemapEntries: 500}); n != 29 || strings.Contains(log, "Advanced limits") {
 		t.Errorf("填默认值应与缺省一样: n=%d\n%s", n, log)
 	}
 	n, log = count(crawler.CapOptions{DeepPerHost: 60})
 	if n != 40 {
 		t.Errorf("DeepPerHost=60 应取回全部 40 个分包, 实际 %d", n)
 	}
-	if !strings.Contains(log, "高级上限") || !strings.Contains(log, "--deep-per-host 60") {
+	if !strings.Contains(log, "Advanced limits") || !strings.Contains(log, "--deep-per-host 60") {
 		t.Errorf("调了上限要在日志里说清楚:\n%s", log)
 	}
-	if strings.Contains(log, "深挖配额") {
+	if strings.Contains(log, "deep-fetch quota") {
 		t.Errorf("调大之后不该再撞深挖配额:\n%s", log)
 	}
 }

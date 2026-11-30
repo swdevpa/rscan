@@ -170,13 +170,13 @@ func TestSeqConfirmRateLimitedKeepsFinding(t *testing.T) {
 	if n == 0 {
 		t.Skip("这个靶场端点这次没触发序列确认, 夹具失效")
 	}
-	if len(results) != 1 || !strings.HasPrefix(results[0], "可注入") {
+	if len(results) != 1 || !strings.HasPrefix(results[0], "injectable") {
 		t.Errorf("序列确认被限速时点照旧可注入 (与基线相同): %q", results)
 	}
 	if len(sc.Findings()) != 1 || sc.Stats.ProbesInconclusive.Load() != 0 {
 		t.Errorf("发现应保留, 且不记无法判断: findings=%d inconclusive=%d", len(sc.Findings()), sc.Stats.ProbesInconclusive.Load())
 	}
-	if len(verbose) != 1 || !strings.Contains(verbose[0], "[限速]") || !strings.Contains(verbose[0], "结论照旧") {
+	if len(verbose) != 1 || !strings.Contains(verbose[0], "[rate limited]") || !strings.Contains(verbose[0], "result unchanged") {
 		t.Errorf("序列确认被限速时应在详细日志里交代一声: %q", verbose)
 	}
 }
@@ -287,7 +287,7 @@ func TestAuxProbesRateLimited(t *testing.T) {
 		h.mu.Lock()
 		res = append(res, h.results...)
 		h.mu.Unlock()
-		if len(res) != 1 || !strings.Contains(res[0], "目标限速") {
+		if len(res) != 1 || !strings.Contains(res[0], "target rate limited") {
 			t.Errorf("进度里应如实标注: %q", res)
 		}
 	})

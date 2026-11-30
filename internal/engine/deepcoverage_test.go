@@ -60,12 +60,12 @@ func TestDeepOverQuotaReachesCoverageAndSummary(t *testing.T) {
 	sink := &memSink{}
 	reportCaps(cfg, cw, 0, sink)
 	out := sink.joined()
-	for _, want := range []string{"深挖配额", "9 个", "上界", "--max-requests"} {
+	for _, want := range []string{"deep-fetch quota", "9 more", "upper bound", "--max-requests"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("结尾汇总缺 %q:\n%s", want, out)
 		}
 	}
-	if !strings.Contains(out, "被上限截断") {
+	if !strings.Contains(out, "cut off by a limit") {
 		t.Errorf("深挖撞的是配额, 抬头应是被上限截断:\n%s", out)
 	}
 }

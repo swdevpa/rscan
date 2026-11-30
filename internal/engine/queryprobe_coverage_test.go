@@ -100,7 +100,7 @@ func TestRunWithoutDOMStageNeverReportsQueryProbeOff(t *testing.T) {
 		t.Fatal("前提不成立: 没有请求被判为拦截")
 	}
 	// 前提: 逐主机计数确实到了阈值 (日志里有"已停用"那一行), 否则这个测试什么也没证明
-	if !strings.Contains(sink.joined(), "已停用") {
+	if !strings.Contains(sink.joined(), "Stopped query-string probing") {
 		t.Fatalf("前提不成立: 该主机的拦截计数应已到阈值: %s", sink.joined())
 	}
 	c := res.Report.Summary.Coverage

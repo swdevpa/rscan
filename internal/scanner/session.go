@@ -28,13 +28,13 @@ const (
 func (s SessionState) String() string {
 	switch s {
 	case SessionActive:
-		return "有效"
+		return "active"
 	case SessionIneffective:
-		return "未生效"
+		return "ineffective"
 	case SessionLost:
-		return "中途失效"
+		return "lost during scan"
 	}
-	return "未使用"
+	return "not used"
 }
 
 // loggedInMarks 是"当前处于登录态"的页面特征。
@@ -117,16 +117,16 @@ func ClassifySession(withCred, without string) SessionState {
 func SessionWarning(st SessionState) string {
 	switch st {
 	case SessionIneffective:
-		return "警告: 提供了登录凭据, 但带不带它取回的页面没有区别。\n" +
-			"  这几乎可以肯定是凭据已经过期, 或者复制时漏了一半。\n" +
-			"  也就是说本次扫的仍然是公开页面 —— 而公开页面早被几千个人扫过了,\n" +
-			"  登录后的区域一个都没碰到。请重新取一份凭据再扫。"
+		return "Warning: login credentials were provided, but pages fetched with and without them are the same.\n" +
+			"  Almost certainly the credentials have expired or were only partly copied.\n" +
+			"  So this scan still covered only public pages - which thousands of people have scanned already -\n" +
+			"  and none of the logged-in area. Get fresh credentials and scan again."
 	case SessionLost:
-		return "警告: 登录态在扫描过程中失效了。\n" +
-			"  失效之后的部分扫的是未登录的站点, 那段结果不能用 ——\n" +
-			"  『未发现漏洞』在这种情况下毫无意义。\n" +
-			"  常见原因: 会话超时, 或者扫描踩到了会让服务端主动登出的接口。\n" +
-			"  请换一份新凭据重扫, 必要时用 --skip-param 或作用域排除掉可疑路径。"
+		return "Warning: the login session expired during the scan.\n" +
+			"  Everything after that point scanned the site logged out, so those results are not usable -\n" +
+			"  \"no vulnerabilities found\" means nothing in this case.\n" +
+			"  Common causes: session timeout, or the scan hit an endpoint that logs the user out.\n" +
+			"  Scan again with fresh credentials; if needed, exclude suspicious paths with --skip-param or the scope."
 	}
 	return ""
 }

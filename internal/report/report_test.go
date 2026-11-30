@@ -156,25 +156,25 @@ func TestEmptyReportDistinguishesCleanFromBlocked(t *testing.T) {
 			name:        "扫干净了",
 			summary:     Summary{Requests: 300, Pages: 20, Endpoints: 15, InjectionPoints: 40},
 			trustworthy: true,
-			wantInHTML:  "未发现 XSS 漏洞",
+			wantInHTML:  "No vulnerabilities found",
 		},
 		{
 			name:        "被防护拦死",
 			summary:     Summary{Requests: 12, Pages: 0, Blocked: 12},
 			trustworthy: false,
-			wantInHTML:  "没有得到有效结果",
+			wantInHTML:  "No usable results",
 		},
 		{
 			name:        "抓到页面但没有参数",
 			summary:     Summary{Requests: 40, Pages: 18, InjectionPoints: 0},
 			trustworthy: false,
-			wantInHTML:  "没有得到有效结果",
+			wantInHTML:  "No usable results",
 		},
 		{
 			name:        "部分被拦",
 			summary:     Summary{Requests: 200, Pages: 10, InjectionPoints: 12, Blocked: 30},
 			trustworthy: false,
-			wantInHTML:  "被目标的防护设备拦截",
+			wantInHTML:  "blocked by WAF",
 		},
 	}
 
@@ -202,10 +202,10 @@ func TestEmptyReportDistinguishesCleanFromBlocked(t *testing.T) {
 
 			var buf bytes.Buffer
 			r.WriteText(&buf)
-			if c.trustworthy && !strings.Contains(buf.String(), "未发现 XSS 漏洞") {
+			if c.trustworthy && !strings.Contains(buf.String(), "No vulnerabilities found") {
 				t.Error("可信的空结果应当明确说未发现漏洞")
 			}
-			if !c.trustworthy && strings.Contains(buf.String(), "未发现 XSS 漏洞") {
+			if !c.trustworthy && strings.Contains(buf.String(), "No vulnerabilities found") {
 				t.Errorf("不可信的结果不能说成未发现漏洞:\n%s", buf.String())
 			}
 		})
@@ -219,10 +219,10 @@ func TestBlockedScanNeverClaimsSafe(t *testing.T) {
 	var buf bytes.Buffer
 	r.WriteText(&buf)
 	out := buf.String()
-	if !strings.Contains(out, "防护设备拦截") {
+	if !strings.Contains(out, "blocked by WAF") {
 		t.Errorf("必须说明是被拦截了:\n%s", out)
 	}
-	if !strings.Contains(out, "扫描器没被放进门") {
+	if !strings.Contains(out, "the scanner was not let in") {
 		t.Errorf("必须说清这不等于目标安全:\n%s", out)
 	}
 }

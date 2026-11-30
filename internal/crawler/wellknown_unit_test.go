@@ -329,7 +329,7 @@ func TestWellKnownStatsCountOverflowHonestly(t *testing.T) {
 		t.Errorf("索引里 30 个子文件读了 9 个, 应记 21 个没读, 实际 %d", st.UnreadSitemaps)
 	}
 	joined := strings.Join(logs, "\n")
-	if !strings.Contains(joined, "超过上限 500") || !strings.Contains(joined, "超出读取上限") {
+	if !strings.Contains(joined, "above the limit 500") || !strings.Contains(joined, "over the read limit") {
 		t.Errorf("被截掉的部分应当有日志说明:\n%s", joined)
 	}
 }

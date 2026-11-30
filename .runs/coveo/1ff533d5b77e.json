@@ -1,0 +1,30 @@
+{
+  "id": "1ff533d5b77e",
+  "target": "https://docs.coveo.com",
+  "state": "running",
+  "started": "2026-11-30T14:26:15.201416+01:00",
+  "finished": "0001-01-01T00:00:00Z",
+  "findings": [],
+  "opts": {
+    "target": "https://docs.coveo.com",
+    "depth": 2,
+    "maxPages": 60,
+    "maxRequests": 300,
+    "rate": 3,
+    "concurrency": 3,
+    "pagesPerHost": 200,
+    "cookie": "",
+    "noBrowser": false,
+    "noPassive": false,
+    "noPath": false,
+    "noCombo": false,
+    "sequential": false,
+    "wildcard": false,
+    "parallelDom": false,
+    "deepFetches": 0,
+    "deepPerHost": 0,
+    "sitemapEntries": 0,
+    "hostEntries": 0,
+    "hostEntriesTotal": 0
+  }
+}

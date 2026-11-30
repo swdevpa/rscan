@@ -14,7 +14,7 @@ import (
 // ErrHostUnresolvable 表示这个主机名此前已被确认"不存在" (DNS 权威答复 NXDOMAIN),
 // 本次没有发出任何请求就直接失败了。它包着一个 IsNotFound 的 *net.DNSError,
 // 想按 DNS 错误处理的调用方照样取得到。
-var ErrHostUnresolvable = errors.New("域名此前已确认不存在, 不再尝试")
+var ErrHostUnresolvable = errors.New("domain already confirmed not to exist, not retrying")
 
 // 死域名记忆的整体做法 (宽限期 + 半开探测):
 //

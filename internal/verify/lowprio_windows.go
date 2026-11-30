@@ -158,7 +158,7 @@ func (c *prioCtl) onNewGen(pid int) {
 func (c *prioCtl) addRootLocked(pid uint32) {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
-		c.vlog("并行 DOM: 打不开浏览器进程 %d, 不降优先级: %v", pid, err)
+		c.vlog("parallel DOM: cannot open browser process %d, not lowering priority: %v", pid, err)
 		return
 	}
 	defer windows.CloseHandle(h)
@@ -264,7 +264,7 @@ func (c *prioCtl) lowerOneLocked(pid uint32, created uint64) {
 		return // 已经不高于"低于正常" (包括 Chrome 自己放在 IDLE 的): 不动
 	}
 	if err := windows.SetPriorityClass(h, windows.BELOW_NORMAL_PRIORITY_CLASS); err != nil {
-		c.vlog("并行 DOM: 调整进程 %d 优先级失败: %v", pid, err)
+		c.vlog("parallel DOM: failed to set priority of process %d: %v", pid, err)
 		return
 	}
 	if old, ok := c.recs[pid]; ok && old.created == created {

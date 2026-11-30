@@ -48,14 +48,14 @@ func (s *Scanner) ScanStored(ctx context.Context, points []*model.InjectionPoint
 	if len(seeds) == 0 {
 		return
 	}
-	s.Log("存储型: 已在 %d 个写入型参数上播种, 开始回溯 %d 个页面", len(seeds), len(pages))
+	s.Log("Stored: seeded %d write parameters, checking %d pages", len(seeds), len(pages))
 
 	hits := s.huntSeeds(ctx, seeds, pages)
 	if len(hits) == 0 {
-		s.Log("存储型: 未发现跨页面回显")
+		s.Log("Stored: no cross-page reflection found")
 		return
 	}
-	s.Log("存储型: 发现 %d 处跨页面回显, 开始确认可利用性", len(hits))
+	s.Log("Stored: found %d cross-page reflections, confirming exploitability", len(hits))
 
 	for i := range hits {
 		if ctx.Err() != nil {
@@ -248,10 +248,10 @@ func (s *Scanner) confirmStored(ctx context.Context, h *storedHit) {
 			Evidence:    evidence,
 			TriggerURL:  h.pageURL,
 			CURL:        httpx.CURL(writeReq, s.cfg),
-			Remediation: remediationFor(h.surv.Context) + " 存储型漏洞的输出编码必须做在展示环节, 只在写入时过滤无法覆盖历史数据。",
+			Remediation: remediationFor(h.surv.Context) + " For stored XSS the output encoding must happen where the data is displayed; filtering only on write does not cover existing data.",
 		}
 		if s.record(f) {
-			s.Log("[%s] 存储型 XSS 写入 %s 参数 %s, 触发于 %s",
+			s.Log("[%s] Stored XSS written via %s parameter %s, triggers on %s",
 				strings.ToUpper(string(conf)), f.URL, p.Name, h.pageURL)
 		}
 		return
@@ -296,8 +296,8 @@ func (s *Scanner) recordStoredRecon(h *storedHit) {
 		Reflections: 1,
 		Suggested:   payload.Suggest(sv.Context, sv.Quote, sv.TagName, sv, 4),
 		TriggerURL:  h.pageURL,
-		CURL:        httpx.CURL(inject(p, "在此填入载荷"), s.cfg),
-		Remediation: remediationFor(sv.Context) + " 存储型漏洞的输出编码必须做在展示环节, 只在写入时过滤无法覆盖历史数据。",
+		CURL:        httpx.CURL(inject(p, "PAYLOAD_HERE"), s.cfg),
+		Remediation: remediationFor(sv.Context) + " For stored XSS the output encoding must happen where the data is displayed; filtering only on write does not cover existing data.",
 	}
 	s.record(f)
 }

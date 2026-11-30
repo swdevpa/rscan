@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	addr := flag.String("addr", "127.0.0.1:18080", "监听地址")
+	addr := flag.String("addr", "127.0.0.1:18080", "listen address")
 	flag.Parse()
 
 	app := testapp.New()
@@ -25,18 +25,18 @@ func main() {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	fmt.Printf("靶场已启动: http://%s/\n\n", *addr)
-	fmt.Println("已知漏洞:")
+	fmt.Printf("test app running: http://%s/\n\n", *addr)
+	fmt.Println("Known vulnerabilities:")
 	for _, v := range testapp.Expected() {
-		fmt.Printf("  %-5s %-22s 参数 %-6s  %s\n", v.Method, v.Path, v.Param, v.Comment)
+		fmt.Printf("  %-5s %-22s param %-6s  %s\n", v.Method, v.Path, v.Param, v.Comment)
 	}
-	fmt.Println("  GET   /comments        存储型, 写入点在 POST /comment 的 text 参数")
-	fmt.Println("  GET   /dom             DOM 型, location.hash 流入 innerHTML")
-	fmt.Println("\n以下端点防护正确, 报出漏洞即为误报:")
+	fmt.Println("  GET   /comments        Stored, written via the text parameter of POST /comment")
+	fmt.Println("  GET   /dom             DOM-based, location.hash flows into innerHTML")
+	fmt.Println("\nThese endpoints are protected correctly; any finding here is a false positive:")
 	for _, p := range testapp.SafePaths() {
 		fmt.Printf("  %s\n", p)
 	}
-	fmt.Println("\n以下端点具有破坏性, 扫描器不应访问:")
+	fmt.Println("\nThese endpoints are destructive; the scanner must not visit them:")
 	fmt.Println("  /logout, /account/delete")
 	fmt.Println()
 

@@ -30,7 +30,7 @@ func registerSPA(mux *http.ServeMux) {
 			http.NotFound(w, r)
 			return
 		}
-		writeHTML(w, page("单页应用", `<div id=app></div><script src="/spa/static/app.js"></script>`))
+		writeHTML(w, page("Single-page app", `<div id=app></div><script src="/spa/static/app.js"></script>`))
 	})
 
 	// 入口脚本: 带路由表、一个分包引用、一份 source map 声明。
@@ -58,7 +58,7 @@ func registerSPA(mux *http.ServeMux) {
 			"sources": []string{"webpack:///src/views/FromMap.vue"},
 			"sourcesContent": []string{
 				"export default {\n" +
-					"  // 打包压缩后这些名字全会被改掉, 只有原文里认得出来\n" +
+					"  // minification renames all of these; only the original source shows them\n" +
 					"  mounted() {\n" +
 					"    const keyword = new URLSearchParams(location.search).get('kw')\n" +
 					"    fetch('/spa/frommap?kw=' + keyword)\n" +
@@ -76,21 +76,21 @@ func registerSPA(mux *http.ServeMux) {
 	// 路径段反射, 只有先从路由表发现 /spa/profile/:id 才测得到。
 	mux.HandleFunc("/spa/profile/", func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, "/spa/profile/")
-		writeHTML(w, page("个人页", "<div>用户 "+id+"</div>"))
+		writeHTML(w, page("Profile", "<div>User "+id+"</div>"))
 	})
 
 	// 查询参数反射, 只有先挖到惰性分包才知道有这个入口和这个参数。
 	mux.HandleFunc("/spa/hidden", func(w http.ResponseWriter, r *http.Request) {
-		writeHTML(w, page("隐藏页", "<div>搜索 "+r.URL.Query().Get("q")+"</div>"))
+		writeHTML(w, page("Hidden page", "<div>Search "+r.URL.Query().Get("q")+"</div>"))
 	})
 
 	// 查询参数反射, 只有还原 source map 才拿得到 kw 这个名字。
 	mux.HandleFunc("/spa/frommap", func(w http.ResponseWriter, r *http.Request) {
-		writeHTML(w, page("来自 source map", "<div>关键词 "+r.URL.Query().Get("kw")+"</div>"))
+		writeHTML(w, page("From source map", "<div>Keyword "+r.URL.Query().Get("kw")+"</div>"))
 	})
 
 	// 转义正确的对照组。
 	mux.HandleFunc("/spa/settings", func(w http.ResponseWriter, r *http.Request) {
-		writeHTML(w, page("设置", "<div>标签 "+html.EscapeString(r.URL.Query().Get("tab"))+"</div>"))
+		writeHTML(w, page("Settings", "<div>Tab "+html.EscapeString(r.URL.Query().Get("tab"))+"</div>"))
 	})
 }

@@ -74,36 +74,36 @@ func (c *Coverage) RateLimitText() string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("注意: 目标在限速 (HTTP 429)")
+	b.WriteString("Note: the target is rate limiting (HTTP 429)")
 	if c.RateLimitedRequests > 0 {
-		fmt.Fprintf(&b, ": %d 个请求被拒", c.RateLimitedRequests)
+		fmt.Fprintf(&b, ": %d requests rejected", c.RateLimitedRequests)
 		if len(c.RateLimitedHosts) > 0 {
 			if h := c.RateLimitedHosts[0]; h.Requests > 0 && h.Count > 0 {
-				fmt.Fprintf(&b, " (占 %s 请求的 %s)", cleanHost(h.Host), pctText(h.Count, h.Requests))
+				fmt.Fprintf(&b, " (%[2]s of requests to %[1]s)", cleanHost(h.Host), pctText(h.Count, h.Requests))
 			}
 		}
 	}
 	var lost []string
 	if c.ProbesInconclusive > 0 {
-		lost = append(lost, fmt.Sprintf("%d 个探测点因此无法判断 (不是「没有回显」)", c.ProbesInconclusive))
+		lost = append(lost, fmt.Sprintf("%d probe points could not be decided (this is not \"no reflection\")", c.ProbesInconclusive))
 	}
 	if c.AuxInconclusive > 0 {
-		lost = append(lost, fmt.Sprintf("%d 次辅助探测 (参数试探 / 组合 / 存储型 / 盲打) 同样没有结论", c.AuxInconclusive))
+		lost = append(lost, fmt.Sprintf("%d auxiliary probes (param fuzzing / combo / stored / blind) also gave no result", c.AuxInconclusive))
 	}
 	if c.RateLimitedPages > 0 {
-		lost = append(lost, fmt.Sprintf("%d 个页面抓取被拒, 没有引出链接和参数, 却照常占用了页数额度", c.RateLimitedPages))
+		lost = append(lost, fmt.Sprintf("%d page fetches were rejected; they yielded no links or params but still counted against the page limit", c.RateLimitedPages))
 	}
 	if c.PassiveRateLimited > 0 {
-		lost = append(lost, fmt.Sprintf("历史归档查询被限速 %d 次", c.PassiveRateLimited))
+		lost = append(lost, fmt.Sprintf("web archives queries rate limited %d times", c.PassiveRateLimited))
 	}
 	if len(lost) > 0 {
 		b.WriteString("; " + strings.Join(lost, "; "))
 	}
-	b.WriteString("。\n  限速的响应里没有应用自己的输出, 没取到、没判断的部分等于没有扫描, 不能据此认为它们没有问题。")
+	b.WriteString(".\n  Rate limited responses contain none of the application's own output. Whatever was not fetched or not decided was not scanned, so do not assume it is safe.")
 	if w := c.maxRetryAfter(); w > 0 {
-		fmt.Fprintf(&b, "\n  目标在响应里要求最长等待 %d 秒 (扫描器没有因此等待)。", w)
+		fmt.Fprintf(&b, "\n  The target asked to wait up to %d seconds (the scanner did not wait).", w)
 	}
-	b.WriteString("\n  想更全: 把每秒请求数降到 <= 3 (如 --rate 3)、并发降到 2~4, 或请目标方放行扫描来源 IP, 然后重扫。")
+	b.WriteString("\n  For better coverage: lower the request rate to <= 3/s (e.g. --rate 3) and concurrency to 2-4, or ask the target owner to allow the scanner's source IP, then scan again.")
 	return b.String()
 }
 

@@ -89,7 +89,7 @@ var memLimitInEffect int64
 
 func main() {
 	if err := newRootCmd().Execute(); err != nil {
-		fmt.Fprintf(os.Stderr, "错误: %v\n", err)
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(2)
 	}
 }
@@ -99,19 +99,19 @@ func newRootCmd() *cobra.Command {
 	var memLimit string
 
 	cmd := &cobra.Command{
-		Use:   "rscan [flags] <目标 URL 或 *.域名>...",
-		Short: "XSS 扫描器, 默认只发无害探针",
-		Long: "rscan 是一个 XSS 扫描器, 覆盖反射型和 DOM 型。\n" +
-			"默认只发无害探针: 一个请求就能问清参数回显在什么语法位置、哪些特殊字符活着,\n" +
-			"据此判定能否注入并给出建议载荷, 但不发送它们。攻击载荷留给人打,\n" +
-			"这样不会把扫描特征暴露给防护设备, 也不浪费手工调绕过的机会。\n" +
-			"需要自动验证执行时加 --confirm。\n\n" +
-			"目标可以是具体 URL, 也可以是 *.example.com 这样的通配符。后者会先从证书透明度\n" +
-			"和被动 DNS 把子域找齐, 探测存活并按内容归并, 再逐个扫描。",
+		Use:   "rscan [flags] <target URL or *.domain>...",
+		Short: "XSS scanner that sends only harmless probes by default",
+		Long: "rscan is an XSS scanner for reflected and DOM-based XSS.\n" +
+			"By default it sends only harmless probes: one request shows in which syntax context a parameter is reflected and which special characters survive.\n" +
+			"From that it decides whether the point is injectable and suggests payloads, but does not send them. Attack payloads are left to a human,\n" +
+			"so the scan does not reveal itself to a WAF and does not waste the chance to craft a bypass by hand.\n" +
+			"Add --confirm to have execution verified automatically.\n\n" +
+			"A target can be a URL or a wildcard such as *.example.com. A wildcard first collects subdomains from certificate transparency\n" +
+			"and passive DNS, probes which are alive, groups them by content, and then scans them one by one.",
 		// 给了地址清单就不必再重复写一遍目标: 清单本身已经说清了要扫什么。
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 && f.urlFile == "" {
-				return errors.New("请给出扫描目标, 或用 --url-file 指定地址清单")
+				return errors.New("give a scan target, or a URL list with --url-file")
 			}
 			return nil
 		},
@@ -123,85 +123,85 @@ func newRootCmd() *cobra.Command {
 	}
 
 	fs := cmd.Flags()
-	fs.StringSliceVarP(&f.scope, "scope", "s", nil, "额外允许触达的主机, 支持 *.example.com 通配, 可重复")
-	fs.StringSliceVar(&f.exclude, "exclude", nil, "命中该正则的 URL 跳过, 可重复")
-	fs.StringSliceVar(&f.include, "include", nil, "只扫描命中该正则的 URL, 可重复")
-	fs.IntVarP(&f.depth, "depth", "d", 3, "爬取深度")
-	fs.IntVar(&f.maxPages, "max-pages", config.DefaultMaxPages, "最多抓取的页面数。真正卡住覆盖面的通常是 --max-requests")
+	fs.StringSliceVarP(&f.scope, "scope", "s", nil, "additional host that may be contacted, *.example.com wildcards allowed, repeatable")
+	fs.StringSliceVar(&f.exclude, "exclude", nil, "skip URLs matching this regex, repeatable")
+	fs.StringSliceVar(&f.include, "include", nil, "scan only URLs matching this regex, repeatable")
+	fs.IntVarP(&f.depth, "depth", "d", 3, "crawl depth")
+	fs.IntVar(&f.maxPages, "max-pages", config.DefaultMaxPages, "maximum number of pages to crawl. Coverage is usually limited by --max-requests instead")
 	fs.IntVar(&f.maxRequests, "max-requests", config.DefaultMaxRequests,
-		"全局请求预算上限。覆盖面的总闸, 归档端点与脚本配额都按它推算")
+		"global request budget. The main coverage limit; the web archives endpoint quota and the script quota are derived from it")
 	fs.IntVarP(&f.concurrency, "concurrency", "c", 10,
-		"并发数。开启渲染时它同时决定同时渲染几个页面, 是抓取阶段的主要吞吐开关")
-	fs.Float64Var(&f.rate, "rate", 20, "每秒请求数上限, 0 表示不限速")
-	fs.DurationVar(&f.timeout, "timeout", 15*time.Second, "单请求超时")
-	fs.StringArrayVarP(&f.headers, "header", "H", nil, "附加请求头, 形如 \"Authorization: Bearer xxx\", 可重复")
-	fs.StringVar(&f.cookie, "cookie", "", "Cookie 请求头, 用于扫描需登录的页面")
-	fs.StringVar(&f.userAgent, "user-agent", "", "自定义 User-Agent")
-	fs.StringVar(&f.urlFile, "url-file", "", "从文件读入已知 URL 列表, 每行一个, 与爬虫结果合并")
-	fs.StringSliceVar(&f.skipParams, "skip-param", nil, "不注入的参数名, 可重复")
+		"concurrency. With rendering on it also sets how many pages render at once; the main throughput setting of the crawl")
+	fs.Float64Var(&f.rate, "rate", 20, "maximum requests per second, 0 means no limit")
+	fs.DurationVar(&f.timeout, "timeout", 15*time.Second, "timeout per request")
+	fs.StringArrayVarP(&f.headers, "header", "H", nil, "extra request header such as \"Authorization: Bearer xxx\", repeatable")
+	fs.StringVar(&f.cookie, "cookie", "", "Cookie header, for scanning pages that need a login")
+	fs.StringVar(&f.userAgent, "user-agent", "", "custom User-Agent")
+	fs.StringVar(&f.urlFile, "url-file", "", "read known URLs from a file, one per line, merged with the crawl results")
+	fs.StringSliceVar(&f.skipParams, "skip-param", nil, "parameter name not to inject into, repeatable")
 
-	fs.BoolVar(&f.noBrowser, "no-browser", false, "完全不启动无头浏览器, 将同时禁用 DOM 型检测, 置信度降为 probable")
-	fs.StringVar(&f.browserPath, "browser-path", "", "指定 Chrome 或 Edge 可执行文件路径")
+	fs.BoolVar(&f.noBrowser, "no-browser", false, "never start a headless browser; this also disables DOM-based checks and lowers confidence to probable")
+	fs.StringVar(&f.browserPath, "browser-path", "", "path to the Chrome or Edge executable")
 	fs.IntVar(&f.browserPool, "browser-tabs", 4,
-		"无头浏览器并发标签页数。开渲染时建议不低于 --concurrency, 否则会成为瓶颈")
-	fs.BoolVar(&f.stored, "stored", false, "额外开启存储型检测 (默认关闭: 会向目标写入数据)")
-	fs.BoolVar(&f.noPath, "no-path", false, "不把 URL 路径段当作注入点")
-	fs.BoolVar(&f.noCombo, "no-combo", false, "不做多参数组合注入检测")
-	fs.BoolVar(&f.sequential, "sequential", false, "抓取全部结束后再开始检测, 不并行")
+		"number of concurrent headless browser tabs. With rendering on, keep it at least --concurrency or it becomes the bottleneck")
+	fs.BoolVar(&f.stored, "stored", false, "also run stored XSS checks (off by default: writes data to the target)")
+	fs.BoolVar(&f.noPath, "no-path", false, "do not treat URL path segments as injection points")
+	fs.BoolVar(&f.noCombo, "no-combo", false, "skip multi-parameter combination checks")
+	fs.BoolVar(&f.sequential, "sequential", false, "start checks only after the crawl has finished, not in parallel")
 	fs.BoolVar(&f.parallelDOM, "parallel-dom", false,
-		"抓取的同时提前做 DOM 检测, 结果更早出现, 没测完的抓完补测; 力求覆盖与默认一致, 依赖浏览器状态的页面可能略有差异, 抓取可能略慢, 浏览器访问约多 0~3%。"+
-			"与 --sequential / --confirm / --no-dom / --no-browser 同用不生效")
-	fs.BoolVar(&f.noDOM, "no-dom", false, "关闭 DOM 型检测")
-	fs.BoolVar(&f.noFingerprint, "no-fingerprint", false, "关闭技术识别与已知入口探测")
+		"run DOM checks during the crawl for earlier results; the rest are checked afterwards. Aims for default coverage, but state-dependent pages may differ slightly; crawl may be slower, ~0-3% more browser visits. "+
+			"No effect with --sequential/--confirm/--no-dom/--no-browser")
+	fs.BoolVar(&f.noDOM, "no-dom", false, "disable DOM-based checks")
+	fs.BoolVar(&f.noFingerprint, "no-fingerprint", false, "disable fingerprinting and known-endpoint probing")
 	fs.BoolVar(&f.noRender, "no-render", false,
-		"抓取时不用浏览器渲染页面。快约三倍, 但前端渲染的站点会大幅漏发现, DOM 检测不受影响")
+		"do not render pages in the browser while crawling. About three times faster, but misses much on client-side rendered sites; DOM checks are not affected")
 	fs.BoolVar(&f.noPassive, "no-passive", false,
-		"关闭被动情报源。默认会向 Wayback、Common Crawl、OTX、URLScan 查询目标的历史地址")
+		"disable passive sources. By default web archives (Wayback, Common Crawl, OTX, URLScan) are queried for the target's historical URLs")
 	fs.IntVar(&f.passiveMax, "passive-endpoints", 0,
-		"从归档里最多采纳多少个端点; 0 表示按 --max-requests 自动推算")
+		"maximum number of endpoints taken from web archives; 0 derives it from --max-requests")
 	fs.BoolVar(&f.passiveSubs, "passive-subdomains", false,
-		"同时从证书透明度与被动 DNS 收集子域。发现的子域仍需落在作用域内才会被扫描")
-	fs.BoolVar(&f.paramFuzz, "param-fuzz", false, "对已知端点批量试探候选参数名, 会产生较多请求且容易触发防护")
+		"also collect subdomains from certificate transparency and passive DNS. Found subdomains are scanned only if they are in scope")
+	fs.BoolVar(&f.paramFuzz, "param-fuzz", false, "try candidate parameter names on known endpoints; sends many requests and easily triggers a WAF")
 	fs.StringVar(&f.blindURL, "blind-url", "",
-		"盲打回调地址, 例如 https://xxx.oast.me。给出后会向可写入的参数投放带唯一 ID 的载荷, "+
-			"并输出 ID 与注入点的对照表。这一步会真的发送攻击载荷")
+		"blind XSS callback URL, e.g. https://xxx.oast.me. When set, payloads with unique IDs are planted in writable parameters "+
+			"and a table mapping IDs to injection points is printed. This step really sends attack payloads")
 	fs.BoolVar(&f.confirm, "confirm", false,
-		"在侦察之外继续发送攻击载荷并用浏览器验证执行。会暴露扫描特征, 仅建议在自有环境使用")
+		"after recon, also send attack payloads and verify execution in the browser. Reveals the scanner; use only on your own systems")
 	fs.BoolVar(&f.noHeaders, "no-headers", false,
-		"不把 Referer、User-Agent 等请求头作为注入点")
+		"do not use request headers such as Referer and User-Agent as injection points")
 	fs.BoolVar(&f.testPost, "test-post", false,
-		"同时检测 POST 表单与 JSON 接口等写入类请求 (默认关闭: 探针虽无害, 表单却是真的提交了)")
+		"also test write requests such as POST forms and JSON APIs (off by default: the probes are harmless, but the forms are really submitted)")
 
-	fs.IntVar(&f.maxHosts, "max-hosts", 40, "通配符扫描时最多扫几个主机, 按发现顺序取")
-	fs.IntVar(&f.pagesPerHost, "pages-per-host", 40, "通配符扫描时单个主机最多抓几页, 0 表示不限")
+	fs.IntVar(&f.maxHosts, "max-hosts", 40, "maximum number of hosts in a wildcard scan, in order of discovery")
+	fs.IntVar(&f.pagesPerHost, "pages-per-host", 40, "maximum pages per host in a wildcard scan, 0 means no limit")
 	// 覆盖面板指给使用者的旋钮: 以前这几个数字是写死的。缺省 (0) 与以前一字不差;
 	// 每个名额都是一次真实请求加内存, 所以都有上限, 实际生效值还被请求预算 / 页数压着。
 	fs.IntVar(&f.deepFetches, "deep-fetches", 0,
-		fmt.Sprintf("深挖 (惰性分包与 source map) 全局名额; 0 表示按 --max-requests 自动推算 (千分之二, 30~300)。最大 %d, 且不超过请求预算的十分之一。每个名额是一次请求加一份内存里的脚本正文", crawler.MaxDeepFetchesOpt))
+		fmt.Sprintf("global quota for deep fetches (lazy chunks and source maps); 0 derives it from --max-requests (0.2%%, 30-300). Maximum %d, and no more than a tenth of the request budget. Each unit costs one request plus one script body in memory", crawler.MaxDeepFetchesOpt))
 	fs.IntVar(&f.deepPerHost, "deep-per-host", 0,
-		fmt.Sprintf("深挖每个主机的名额; 0 表示默认 %d。最大 %d。仍受 --deep-fetches 总闸限制", crawler.DefaultDeepPerHost, crawler.MaxDeepPerHostOpt))
+		fmt.Sprintf("deep fetch quota per host; 0 means the default %d. Maximum %d. Still limited by --deep-fetches", crawler.DefaultDeepPerHost, crawler.MaxDeepPerHostOpt))
 	fs.IntVar(&f.sitemapEntries, "sitemap-entries", 0,
-		fmt.Sprintf("目标站点 robots.txt / sitemap 最多采纳多少个入口 (超出按形状轮转选取); 0 表示默认 %d。最大 %d, 且不超过 --max-pages 的一半、--max-requests 的二十分之一。每个入口是一个排进第一层的页面", crawler.DefaultSitemapEntries, crawler.MaxSitemapEntriesOpt))
+		fmt.Sprintf("maximum entries taken from the target's robots.txt / sitemap (extra ones are picked round-robin by URL shape); 0 means the default %d. Maximum %d, and no more than half of --max-pages or a twentieth of --max-requests. Each entry is a page queued at the first level", crawler.DefaultSitemapEntries, crawler.MaxSitemapEntriesOpt))
 	fs.IntVar(&f.hostEntries, "host-entries", 0,
-		fmt.Sprintf("通配符扫描时每个已发现主机最多采纳多少个 robots/sitemap 入口; 0 表示默认 %d。最大 %d, 且不超过 --pages-per-host 的一半", crawler.DefaultHostEntries, crawler.MaxHostEntriesOpt))
+		fmt.Sprintf("maximum robots/sitemap entries per discovered host in a wildcard scan; 0 means the default %d. Maximum %d, and no more than half of --pages-per-host", crawler.DefaultHostEntries, crawler.MaxHostEntriesOpt))
 	fs.IntVar(&f.hostEntriesTotal, "host-entries-total", 0,
-		fmt.Sprintf("通配符扫描时所有已发现主机合计最多采纳多少个 robots/sitemap 入口; 0 表示默认 %d (同时仍按请求预算缩)。最大 %d, 且调大后不超过请求预算的五十分之一", crawler.DefaultHostEntriesTotal, crawler.MaxHostEntriesTotalOpt))
+		fmt.Sprintf("maximum robots/sitemap entries across all discovered hosts in a wildcard scan; 0 means the default %d (still scaled down by the request budget). Maximum %d, and when raised no more than a fiftieth of the request budget", crawler.DefaultHostEntriesTotal, crawler.MaxHostEntriesTotalOpt))
 	fs.BoolVar(&f.allowPrivate, "allow-private", false,
-		"允许扫描解析到内网地址的主机。在企业内网里扫描时需要打开")
-	fs.StringVar(&f.outDir, "out-dir", ".", "即时落档文件的输出目录")
-	fs.BoolVar(&f.noLive, "no-live", false, "关闭即时落档。默认每发现一条就立刻写入文件")
-	fs.StringVar(&f.outJSON, "json", "", "JSON 报告输出路径")
-	fs.StringVar(&f.outHTML, "html", "", "HTML 报告输出路径")
+		"allow scanning hosts that resolve to private addresses. Needed when scanning inside a corporate network")
+	fs.StringVar(&f.outDir, "out-dir", ".", "output directory for the live result files")
+	fs.BoolVar(&f.noLive, "no-live", false, "disable live result files. By default every finding is written to disk immediately")
+	fs.StringVar(&f.outJSON, "json", "", "output path for the JSON report")
+	fs.StringVar(&f.outHTML, "html", "", "output path for the HTML report")
 	fs.BoolVar(&f.verboseJSON, "verbose-json", false,
-		"JSON 报告里总是附带 diagnostics (入口落点、抓取健康度、发现的地址为什么没抓、渲染账); 默认只在只抓到不超过 1 页、抓取失败占一成以上、或抓到的响应里没有一个正常页面 (全是站外跳转 / 被拦 / 失败) 时才附带")
-	fs.StringVar(&f.failOn, "fail-on", "", "发现达到该级别的漏洞时以非零码退出: critical/high/medium/low")
-	fs.BoolVarP(&f.verbose, "verbose", "v", false, "输出详细过程")
-	fs.BoolVarP(&f.quiet, "quiet", "q", false, "不打印过程信息, 扫描结果仍输出到标准输出")
+		"always include diagnostics in the JSON report (where the entry landed, crawl health, why discovered URLs were not crawled, render stats); by default they are included only when at most 1 page was crawled, at least 10% of fetches failed, or no crawled response was a normal page (all off-site redirects / blocked / failed)")
+	fs.StringVar(&f.failOn, "fail-on", "", "exit non-zero if a finding at this severity or above is found: critical/high/medium/low")
+	fs.BoolVarP(&f.verbose, "verbose", "v", false, "verbose output")
+	fs.BoolVarP(&f.quiet, "quiet", "q", false, "do not print progress; results are still written to stdout")
 
 	// 内存软上限对所有子命令生效。服务模式尤其需要: 它一开就是几天不关,
 	// 没有上限的话每跑一轮扫描进程就胖一圈, 最后拖垮的是整台机器。
 	cmd.PersistentFlags().StringVar(&memLimit, "mem-limit", "",
-		"进程内存软上限, 如 8GiB / 512m, 0 表示不限。默认 8GiB, 也可用环境变量 GOMEMLIMIT 指定")
+		"soft memory limit for the process, e.g. 8GiB / 512m, 0 means no limit. Default 8GiB; can also be set with the GOMEMLIMIT environment variable")
 	cmd.PersistentPreRunE = func(*cobra.Command, []string) error {
 		n, err := applyMemLimit(memLimit)
 		if err != nil {
@@ -215,7 +215,7 @@ func newRootCmd() *cobra.Command {
 	cmd.AddCommand(newServeCmd())
 	cmd.AddCommand(&cobra.Command{
 		Use:   "version",
-		Short: "显示版本号",
+		Short: "Show the version",
 		Run: func(cmd *cobra.Command, args []string) {
 			fmt.Printf("rscan v%s\n", report.Version)
 		},
@@ -249,7 +249,7 @@ func buildConfig(args []string, f *flags) (*config.Config, error) {
 		if crawler.IsWildcard(a) {
 			d := crawler.WildcardDomain(a)
 			if d == "" {
-				return nil, fmt.Errorf("通配符目标格式不对: %q, 应当形如 *.example.com", a)
+				return nil, fmt.Errorf("invalid wildcard target %q, expected the form *.example.com", a)
 			}
 			f.wildcards = append(f.wildcards, d)
 			cfg.AllowHosts = append(cfg.AllowHosts, "*."+d, d)
@@ -296,7 +296,7 @@ func buildConfig(args []string, f *flags) (*config.Config, error) {
 	for _, h := range f.headers {
 		k, v, ok := strings.Cut(h, ":")
 		if !ok {
-			return nil, fmt.Errorf("请求头格式应为 \"名称: 值\", 收到 %q", h)
+			return nil, fmt.Errorf("request header must have the form \"Name: value\", got %q", h)
 		}
 		cfg.Headers[strings.TrimSpace(k)] = strings.TrimSpace(v)
 	}
@@ -311,7 +311,7 @@ func buildConfig(args []string, f *flags) (*config.Config, error) {
 		if len(cfg.Targets) == 0 {
 			cfg.Targets = targetsFromSeeds(seeds)
 			if len(cfg.Targets) == 0 {
-				return nil, fmt.Errorf("%s 里没有可用的地址", f.urlFile)
+				return nil, fmt.Errorf("no usable URLs in %s", f.urlFile)
 			}
 		}
 	}
@@ -384,51 +384,51 @@ func printPlan(cfg *config.Config, f *flags, logf func(string, ...any)) {
 		for _, d := range f.wildcards {
 			w = append(w, "*."+d)
 		}
-		logf("扫描目标: %s (通配符, 主机待发现)", strings.Join(w, ", "))
+		logf("Targets:  %s (wildcard, hosts to be discovered)", strings.Join(w, ", "))
 	} else {
-		logf("扫描目标: %s", strings.Join(cfg.Targets, ", "))
+		logf("Targets:  %s", strings.Join(cfg.Targets, ", "))
 	}
-	logf("作用域:   仅限目标主机%s; 深度 %d, 最多 %d 个页面, 请求预算 %d",
+	logf("Scope:    target hosts only%s; depth %d, max %d pages, request budget %d",
 		subdomNote(cfg.AllowSubdoms), cfg.MaxDepth, cfg.MaxPages, cfg.MaxRequests)
-	logf("速率:     并发 %d, %s", cfg.Concurrency, rateNote(cfg.RateLimit))
+	logf("Rate:     concurrency %d, %s", cfg.Concurrency, rateNote(cfg.RateLimit))
 
 	var modes []string
-	modes = append(modes, "反射型")
+	modes = append(modes, "Reflected")
 	if cfg.EnableStored {
-		modes = append(modes, "存储型")
+		modes = append(modes, "Stored")
 	}
 	if cfg.EnableDOM {
-		modes = append(modes, "DOM 型")
+		modes = append(modes, "DOM-based")
 	}
-	logf("检测类型: %s; 浏览器验证 %s", strings.Join(modes, " + "), onOff(cfg.VerifyExec))
+	logf("Checks:   %s; browser verification %s", strings.Join(modes, " + "), onOff(cfg.VerifyExec))
 
 	if cfg.EnableStored {
 		logf("")
-		logf("提示: 存储型检测会向目标系统写入测试数据, 内容带 \"rscan\" 前缀便于事后清理。")
-		logf("      生产环境上请去掉 --stored。")
+		logf("Hint: stored XSS checks write test data to the target, prefixed with \"rscan\" for later cleanup.")
+		logf("      Remove --stored on production systems.")
 	}
 	logf("")
 }
 
 func subdomNote(b bool) string {
 	if b {
-		return "及其子域"
+		return " and their subdomains"
 	}
 	return ""
 }
 
 func rateNote(r float64) string {
 	if r <= 0 {
-		return "不限速"
+		return "no rate limit"
 	}
-	return fmt.Sprintf("每秒最多 %g 个请求", r)
+	return fmt.Sprintf("at most %g requests per second", r)
 }
 
 func onOff(b bool) string {
 	if b {
-		return "已开启"
+		return "on"
 	}
-	return "已关闭"
+	return "off"
 }
 
 // cliSink 把引擎的回调打到终端, 并负责即时落档。
@@ -456,7 +456,7 @@ func (s *cliSink) CrawlProgress(done, queued int, url, note string) {
 	if s.quiet {
 		return
 	}
-	fmt.Fprintf(os.Stderr, "  [抓取 %4d/%-4d] %-58s %s\n", done, queued, url, note)
+	fmt.Fprintf(os.Stderr, "  [crawl %4d/%-4d] %-58s %s\n", done, queued, url, note)
 }
 
 func (s *cliSink) ScanProgress(ev scanner.Event) {
@@ -469,7 +469,7 @@ func (s *cliSink) ScanProgress(ev scanner.Event) {
 	if ev.Total == 0 {
 		total = "   ?"
 	}
-	fmt.Fprintf(os.Stderr, "  [%4d/%s] %-4s %-58s %-18s %s\n",
+	fmt.Fprintf(os.Stderr, "  [%4d/%s] %-4s %-58s %-26s %s\n",
 		ev.Done, total, ev.Method, ev.URL, truncParam(ev.Param), ev.Result)
 }
 
@@ -479,7 +479,7 @@ func (s *cliSink) Finding(fd *model.Finding, seq int) {
 	}
 	if s.live != nil {
 		if err := s.live.Write(fd, seq); err != nil {
-			s.logf("警告: 落档写入失败: %v", err)
+			s.logf("Warning: writing live result file failed: %v", err)
 		}
 	}
 }
@@ -516,7 +516,7 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 	if f.failOn != "" {
 		lvl, ok := severityFromString(f.failOn)
 		if !ok {
-			return fmt.Errorf("--fail-on 取值无效: %q, 可选 critical/high/medium/low", f.failOn)
+			return fmt.Errorf("invalid --fail-on value %q, use critical/high/medium/low", f.failOn)
 		}
 		failLevel = lvl
 	}
@@ -544,15 +544,15 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 	if !f.noLive {
 		lw, lerr := report.NewLiveWriter(f.outDir, cfg.Targets[0])
 		if lerr != nil {
-			logf("警告: 即时落档不可用: %v", lerr)
+			logf("Warning: live result files unavailable: %v", lerr)
 		} else {
 			live = lw
 			jp, tp := lw.Paths()
-			logf("即时落档: %s", tp)
-			logf("          %s", jp)
+			logf("Live results: %s", tp)
+			logf("              %s", jp)
 			logf("")
 			defer func() {
-				live.Close(fmt.Sprintf("扫描结束, 共落档 %d 条", live.Count()))
+				live.Close(fmt.Sprintf("scan finished, %d findings written", live.Count()))
 			}()
 		}
 	}
@@ -568,7 +568,7 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 		fmt.Fprint(os.Stdout, "\n"+res.BlindTable)
 		if live != nil {
 			if err := live.WriteNote(res.BlindTable); err != nil {
-				logf("警告: 盲打对照表落档失败: %v", err)
+				logf("Warning: writing blind XSS ID table failed: %v", err)
 			}
 		}
 	}
@@ -587,22 +587,22 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 	// 而它们在"发现 0 条"的报告里是完全看不见的。
 	if gs := res.Gadgets; len(gs) > 0 {
 		logf("")
-		logf("前端库已知可利用构造 (%d 条):", len(gs))
-		logf("这一类和字符探测是两回事 —— 站点把字符转义干净了, 这些构造照样可能成立,")
-		logf("因为问题出在库自己的处理逻辑上。数据流已经对上的排在前面。")
+		logf("Known exploitable gadgets in front-end libraries (%d):", len(gs))
+		logf("These are separate from the character probes: even if the site encodes characters correctly, these gadgets may still work,")
+		logf("because the problem is in the library's own logic. Entries with a confirmed data flow come first.")
 		for _, g := range gs {
-			mark := "版本命中"
+			mark := "version match"
 			if g.ReachedSink != "" {
-				mark = "数据流已对上: " + g.ReachedSink
+				mark = "data flow confirmed: " + g.ReachedSink
 			}
 			id := g.ID
 			if id == "" {
-				id = "无公开编号"
+				id = "no public ID"
 			}
 			logf("  %s %s   [%s]  %s", g.Lib, g.Version, id, mark)
-			logf("      页面: %s", shortenTarget(g.Page))
-			logf("      构造: %s", g.Payload)
-			logf("      原因: %s", g.Why)
+			logf("      page:    %s", shortenTarget(g.Page))
+			logf("      payload: %s", g.Payload)
+			logf("      reason:  %s", g.Why)
 		}
 	}
 
@@ -612,9 +612,9 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 			n += len(gs)
 		}
 		logf("")
-		logf("原型链污染的利用链 (%d 处): 这个主机的原型可以被污染, 而脚本里有位置", n)
-		logf("读了从没被赋值的属性, 再把它交给危险接收点 —— 那就是从原语走到")
-		logf("任意代码执行的那一环。污染对应的键即可打通。")
+		logf("Prototype pollution gadget chains (%d): prototypes on this host can be polluted, and a script", n)
+		logf("reads a property that is never assigned and passes it to a dangerous sink - that is the step from the primitive")
+		logf("to arbitrary code execution. Pollute the matching key to complete the chain.")
 		pages := make([]string, 0, len(reads))
 		for page := range reads {
 			pages = append(pages, page)
@@ -628,15 +628,15 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 				}
 				shown++
 				logf("  %s", shortenTarget(page))
-				logf("      接收点: %s   读取: %s", g.Sink, g.Expr)
-				logf("      污染这个键: #__proto__[%s]=<载荷>", g.Key)
+				logf("      sink: %s   read: %s", g.Sink, g.Expr)
+				logf("      pollute this key: #__proto__[%s]=<payload>", g.Key)
 				if g.Snippet != "" {
-					logf("      代码: %s", g.Snippet)
+					logf("      code: %s", g.Snippet)
 				}
 			}
 		}
 		if n > shown {
-			logf("  ... 另有 %d 处, 完整列表见 JSON 报告", n-shown)
+			logf("  ... %d more, see the JSON report for the full list", n-shown)
 		}
 	}
 
@@ -646,9 +646,9 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 			n += len(hs)
 		}
 		logf("")
-		logf("跨窗口通信入口 (%d 处): message 处理器没有检查来源, 而且能落到危险接收点。", n)
-		logf("任何网页都能往这些入口投数据。扫描器发的是通用消息, 处理器要是")
-		logf("只认特定结构就进不了那条分支 —— 这类要照着字段名手工构造消息再试。")
+		logf("postMessage entry points (%d): the message handler does not check the origin and can reach a dangerous sink.", n)
+		logf("Any web page can send data to these entry points. The scanner sends generic messages; if a handler")
+		logf("only accepts a specific structure, that branch is not reached - build a message from the field names by hand and try again.")
 		shown := 0
 		pages := make([]string, 0, len(leads))
 		for page := range leads {
@@ -662,30 +662,30 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 				}
 				shown++
 				logf("  %s", shortenTarget(page))
-				logf("      接收点: %s", strings.Join(h.Sinks, ", "))
+				logf("      sink: %s", strings.Join(h.Sinks, ", "))
 				if len(h.Fields) > 0 {
-					logf("      读取字段: %s", strings.Join(h.Fields, ", "))
+					logf("      fields read: %s", strings.Join(h.Fields, ", "))
 				}
 				if h.Snippet != "" {
-					logf("      代码: %s", h.Snippet)
+					logf("      code: %s", h.Snippet)
 				}
 			}
 		}
 		if n > shown {
-			logf("  ... 另有 %d 处, 完整列表见 JSON 报告", n-shown)
+			logf("  ... %d more, see the JSON report for the full list", n-shown)
 		}
 	}
 
 	if out := res.Outliers; len(out) > 0 {
 		logf("")
-		logf("转义异常的注入点 (%d 处): 打不通, 但该上下文的关键字符活了下来。", len(out))
-		logf("这些是全站转义方式里的少数派, 值得手工过一眼。")
+		logf("Injection points with unusual encoding (%d): not exploitable, but the key characters for the context survived.", len(out))
+		logf("They differ from how the rest of the site encodes output and are worth a manual look.")
 		n := len(out)
 		if n > 12 {
 			n = 12
 		}
 		for _, o := range out[:n] {
-			logf("  %-52s %-16s 活下来: %q  (全站同款 %d 处)",
+			logf("  %-52s %-16s surviving: %q  (same shape on %d points site-wide)",
 				shortenTarget(o.Point.Base.URL), o.Point.Label(), o.Survived, o.SameShape)
 			// 被拦下的结构片段要写清楚被改成了什么。
 			//
@@ -693,23 +693,23 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 			// </script 还是 <\/script, 才知道下一步该往哪个方向试 ——
 			// 这三种背后是三套不同的处理逻辑, 绕法完全不一样。
 			if bs := o.Info.BlockedSeqs(); len(bs) > 0 {
-				logf("      被拦的结构: %s", strings.Join(bs, ", "))
+				logf("      blocked sequences: %s", strings.Join(bs, ", "))
 			}
 		}
 		if len(out) > n {
-			logf("  ... 另有 %d 处, 完整列表见 JSON 报告", len(out)-n)
+			logf("  ... %d more, see the JSON report for the full list", len(out)-n)
 		}
 	}
 
 	if n := res.PartialPoints; n > 0 {
 		logf("")
-		logf("注意: 有 %d 个注入点有回显, 但探针未能完整回显, 无法判定是否可利用。", n)
-		logf("      常见原因是参数有长度限制或格式校验。这些点值得手工看一眼 ——")
-		logf("      加 -v 能看到它们的地址和参数。")
+		logf("Note: %d injection points are reflected, but the probe was not fully reflected, so exploitability could not be decided.", n)
+		logf("      Usually the parameter has a length limit or format validation. These points are worth a manual look -")
+		logf("      add -v to see their URLs and parameters.")
 	}
 	if hosts := res.BlockedHosts; len(hosts) > 0 {
 		logf("")
-		logf("注意: 以下主机因持续拦截已被放弃, 它们的结果不可信:")
+		logf("Note: these hosts were dropped after being blocked repeatedly; their results are not reliable:")
 		for _, h := range hosts {
 			logf("      %s", h)
 		}
@@ -717,10 +717,10 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 
 	if c := rep.Summary.Coverage; c != nil && c.QueryProbeOffCount > 0 {
 		logf("")
-		logf("注意: 以下主机累计被拦多次 (含限流), DOM 查询串探测在它们身上停掉了, 部分页面的这一轮没做 (共 %d 个; 片段等不经服务端的输入源照常检测):", c.QueryProbeOffCount)
+		logf("Note: these hosts were blocked many times (including rate limits), so DOM query string probing was stopped on them and skipped for some pages (%d hosts; fragments and other client-only sources were still checked):", c.QueryProbeOffCount)
 		for _, h := range c.QueryProbeOffHosts {
 			if h == "*" { // 超出跟踪上限而合并的其余主机 (不是真实主机名)
-				h = "* (超出跟踪上限的其余主机, 合并计)"
+				h = "* (remaining hosts beyond the tracking limit, counted together)"
 			}
 			logf("      %s", h)
 		}
@@ -729,19 +729,19 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 	rep.WriteText(os.Stdout)
 	if cfg.OutJSON != "" {
 		if err := rep.WriteJSON(cfg.OutJSON); err != nil {
-			return fmt.Errorf("写 JSON 报告失败: %w", err)
+			return fmt.Errorf("write JSON report: %w", err)
 		}
-		logf("JSON 报告已写入 %s", cfg.OutJSON)
+		logf("JSON report written to %s", cfg.OutJSON)
 	}
 	if cfg.OutHTML != "" {
 		if err := rep.WriteHTML(cfg.OutHTML); err != nil {
-			return fmt.Errorf("写 HTML 报告失败: %w", err)
+			return fmt.Errorf("write HTML report: %w", err)
 		}
-		logf("HTML 报告已写入 %s", cfg.OutHTML)
+		logf("HTML report written to %s", cfg.OutHTML)
 	}
 
 	if failLevel != "" && rep.HasBlocking(failLevel) {
-		logf("存在达到 %s 级别的漏洞, 按 --fail-on 约定以非零码退出。", failLevel)
+		logf("Found vulnerabilities at %s level or above; exiting non-zero as requested by --fail-on.", failLevel)
 		os.Exit(1)
 	}
 	return nil
@@ -755,7 +755,7 @@ func runScan(cmd *cobra.Command, args []string, f *flags) error {
 func readURLFile(path string) ([]string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("读取 URL 列表失败: %w", err)
+		return nil, fmt.Errorf("read URL list: %w", err)
 	}
 	var out []string
 	seen := map[string]bool{}
@@ -774,17 +774,22 @@ func readURLFile(path string) ([]string, error) {
 		out = append(out, line)
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("URL 列表 %s 里没有可用的地址", path)
+		return nil, fmt.Errorf("no usable URLs in URL list %s", path)
 	}
 	return out, nil
 }
 
-// truncParam 截短参数名以保持进度行对齐。
+// truncParam shortens a parameter label to keep progress lines aligned.
+//
+// The column is 26 wide so that the English path labels fit
+// ("appended path segment", "path segment 2 (was 1001)"). It counts runes,
+// not bytes, so a non-ASCII parameter name is never cut inside a character.
 func truncParam(s string) string {
-	if len(s) <= 18 {
+	r := []rune(s)
+	if len(r) <= 26 {
 		return s
 	}
-	return s[:15] + "..."
+	return string(r[:23]) + "..."
 }
 
 // shortenTarget 截短地址以适配终端单行显示。

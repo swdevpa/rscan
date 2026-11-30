@@ -73,12 +73,12 @@ func (s *Scanner) probePrototypePollution(ctx context.Context, pageURL string) {
 			return
 		}
 
-		evidence := "Object.prototype." + ppMarker + " 已被写入"
+		evidence := "Object.prototype." + ppMarker + " was written"
 		if res.PollutedBy != "" {
 			// 把根因直接写进证据。只说"被污染了"的话, 使用者还得自己
 			// 去一兆的打包产物里翻污染点; 钩子已经把调用栈抓下来了,
 			// 没有理由不告诉他。
-			evidence += "; 污染源: " + res.PollutedBy
+			evidence += "; polluted by: " + res.PollutedBy
 		}
 
 		s.record(&model.Finding{
@@ -94,13 +94,13 @@ func (s *Scanner) probePrototypePollution(ctx context.Context, pageURL string) {
 			DOMSource:  "location.hash",
 			DOMSink:    "Object.prototype",
 			TriggerURL: pageURL,
-			CURL:       "在浏览器中打开: " + target,
-			Remediation: "解析用户数据时拒绝 __proto__、constructor、prototype 这三个键名, " +
-				"或改用 Object.create(null) / Map 承载解析结果。" +
-				"注意: 单独看这条还不是 XSS —— 它是个原语, 要配上一个会读可选参数的 " +
-				"gadget (库的 option 合并、模板默认值、脚本 src 拼接) 才能变成代码执行。" +
-				"提交报告时请把那一环也找出来。" +
-				" 这条走的是 URL 片段, 不会发给服务端, 所以 WAF 和服务端日志都拦不住也记不下。",
+			CURL:       "Open in browser: " + target,
+			Remediation: "Reject the keys __proto__, constructor and prototype when parsing user data, " +
+				"or store parsed results in Object.create(null) / Map." +
+				" Note: on its own this is not XSS - it is a primitive that needs a " +
+				"gadget reading optional properties (library option merging, template defaults, script src building) to become code execution." +
+				" Find that gadget too before you report it." +
+				" This goes through the URL fragment, which is not sent to the server, so WAF and server logs can neither block nor record it.",
 		})
 		return // 一个页面报一条就够, 几种写法只是同一个问题的不同入口
 	}

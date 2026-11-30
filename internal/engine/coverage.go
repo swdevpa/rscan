@@ -277,26 +277,26 @@ func watchCaps(ctx context.Context, done <-chan struct{}, crawlDone <-chan struc
 		if !saidPages {
 			if byPages, _ := cw.Capped(); byPages > 0 {
 				saidPages = true
-				logf("提示: 已达到页数上限 (最多页数 / --max-pages %d), 之后发现的新地址不再抓取。", cfg.MaxPages)
-				logf("      它们 URL 上的参数仍会检测, 但页面里的链接、表单、脚本不会再展开。")
-				logf("      想扫全: 停止后调大「最多页数」重新扫描。")
+				logf("Hint: page limit reached (max pages / --max-pages %d), new URLs found from now on will not be crawled.", cfg.MaxPages)
+				logf("      Parameters in their URLs are still tested, but links, forms and scripts in those pages are not expanded.")
+				logf("      For a full scan: stop, raise \"max pages\" and scan again.")
 				notify(CapPages)
 			}
 		}
 		if !saidHost {
 			if dropped, hosts := cw.HostCapped(); dropped > 0 {
 				saidHost = true
-				logf("提示: 有主机已达单主机页数上限 (每主机页数 / --pages-per-host %d), 例如 %s, 这些主机上更多页面不再抓取。",
+				logf("Hint: some hosts reached the per-host page limit (pages per host / --pages-per-host %d), e.g. %s. More pages on these hosts will not be crawled.",
 					cw.MaxPagesPerHost, hosts[0].Host)
-				logf("      调大「最多页数」对这一道没有作用, 要调「每主机页数」。")
+				logf("      Raising \"max pages\" has no effect here, raise \"pages per host\" instead.")
 				notify(CapHost)
 			}
 		}
 		if !saidBudget && cfg.MaxRequests > 0 && cli.Remaining() <= 0 {
 			saidBudget = true
-			logf("警告: 请求预算 (请求预算 / --max-requests %d) 已用尽, 之后的注入点侦察发不出请求。", cfg.MaxRequests)
-			logf("      进度里显示的「无回显」不代表没有反射 —— 那部分根本没有扫过。")
-			logf("      想扫全: 停止后调大「请求预算」重新扫描。")
+			logf("Warning: the request budget (request budget / --max-requests %d) ran out, later injection point recon cannot send requests.", cfg.MaxRequests)
+			logf("      \"no reflection\" in the progress does not mean nothing is reflected: that part was not scanned at all.")
+			logf("      For a full scan: stop, raise \"request budget\" and scan again.")
 			notify(CapBudget)
 		}
 		if saidPages && saidHost && saidBudget {
@@ -314,9 +314,9 @@ func hostCapNames(hosts []crawler.HostCap) string {
 		}
 		parts = append(parts, h.Host)
 	}
-	out := strings.Join(parts, "、")
+	out := strings.Join(parts, ", ")
 	if len(hosts) > 3 {
-		out += fmt.Sprintf(" 等共 %d 个主机", len(hosts))
+		out += fmt.Sprintf(" and others, %d hosts in total", len(hosts))
 	}
 	return out
 }

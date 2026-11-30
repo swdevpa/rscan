@@ -421,7 +421,7 @@ function viewLive() {
       // 提示/警告/注意开头的是引擎的上限提醒, 用醒目的颜色: 满屏进度里它很容易被滚走。
       // 提醒都是"抬头一行 + 缩进的几行说明", 说明行跟着抬头一起变色。
       const txt = ev.text || '';
-      if (/^(提示|警告|注意)[:：]/.test(txt)) warnRun = true;
+      if (/^(提示|警告|注意|Hint|Warning|Note)[:：]/.test(txt)) warnRun = true;
       else if (!(warnRun && /^\s{4,}\S/.test(txt))) warnRun = false;
       if (txt) line(con, 'log ' + (warnRun ? 'warn' : ''), '', txt, '', pinned);
     } else if (ev.kind === 'cap') {
@@ -437,7 +437,7 @@ function viewLive() {
       // 每个阶段的计数都从一重新数。直接赋值的话, 扫到最后会显示成
       // 最后那个阶段的两三个, 看起来像是白扫了一场。
       if (d.done > live.probes) live.probes = d.done;
-      const hit = /可注入|发现|已确认|injectable|combinable/.test(d.result || '');
+      const hit = /可注入|发现|已确认|injectable|combinable|confirmed/i.test(d.result || '');
       line(con, '', d.stage || t('tag_probe'),
         `${d.done}/${d.total || '?'}  ${d.url}  ${d.param || ''}`, tResult(d.result), pinned, hit);
       markStats(() => drawStats(live));

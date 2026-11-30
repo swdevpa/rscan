@@ -94,7 +94,7 @@ func (s *Server) guard(next http.HandlerFunc) http.HandlerFunc {
 			got = r.URL.Query().Get("token")
 		}
 		if got != s.token {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "凭据无效, 请从启动时打印的地址重新打开界面"})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials, open the UI again from the URL printed at startup"})
 			return
 		}
 		// 界面和服务在同一个进程里, 没有跨站使用的场景, 一律不允许跨站读取。
@@ -128,7 +128,7 @@ func (s *Server) handleScans(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		var req ScanRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式有误: " + err.Error()})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "malformed request: " + err.Error()})
 			return
 		}
 		sc, err := s.mgr.Start(req)
@@ -148,7 +148,7 @@ func (s *Server) handleScanItem(w http.ResponseWriter, r *http.Request) {
 	id, action, _ := strings.Cut(rest, "/")
 	sc, ok := s.mgr.Get(id)
 	if !ok {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "找不到这次扫描"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "scan not found"})
 		return
 	}
 
@@ -171,7 +171,7 @@ func (s *Server) handleScanItem(w http.ResponseWriter, r *http.Request) {
 	case "report.json":
 		writeJSON(w, http.StatusOK, sc.Snapshot())
 	default:
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "未知操作"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "unknown action"})
 	}
 }
 
@@ -179,7 +179,7 @@ func (s *Server) handleScanItem(w http.ResponseWriter, r *http.Request) {
 func (s *Server) streamScan(w http.ResponseWriter, r *http.Request, sc *Scan) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "当前环境不支持流式推送"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "streaming is not supported in this environment"})
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")

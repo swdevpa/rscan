@@ -374,15 +374,15 @@ func (s *Scanner) tryCandidates(ctx context.Context, p *model.InjectionPoint, sv
 			Remediation: remediationFor(sv.Context),
 		}
 		if f.Bypassed {
-			f.Remediation += " 另外: 直白写法的 payload 被防护设备拦下了, 换成编码变形后通过。" +
-				"说明 WAF 确实在工作, 却挡不住稍作改写的载荷, 不能把它当作这个漏洞的修复手段。"
+			f.Remediation += " Also: the plain payload was blocked by WAF and an encoded variant got through." +
+				" The WAF is active but does not stop a slightly rewritten payload, so it is not a fix for this issue."
 		}
 		if s.record(f) {
 			tag := ""
 			if f.Bypassed {
-				tag = " [绕过防护]"
+				tag = " [WAF bypass]"
 			}
-			s.Log("[%s] 反射型 XSS%s %s 参数 %s (%s, %s)",
+			s.Log("[%s] Reflected XSS%s %s parameter %s (%s, %s)",
 				strings.ToUpper(string(conf)), tag, f.URL, p.Name, sv.Context, c.Name)
 		}
 		return true, blocked
@@ -423,31 +423,31 @@ func severityFor(kind model.XSSKind, conf model.Confidence) model.Severity {
 func remediationFor(c model.Context) string {
 	switch c {
 	case model.CtxHTMLText, model.CtxRCDATA:
-		return "对输出做 HTML 实体编码, 至少覆盖 < > & 三个字符。优先使用模板引擎的自动转义, 不要手工拼接 HTML。"
+		return "HTML-entity-encode the output, covering at least < > &. Prefer the template engine's auto-escaping and do not build HTML by string concatenation."
 	case model.CtxAttrDouble, model.CtxAttrSingle:
-		return "属性值需要 HTML 实体编码并覆盖引号字符, 同时始终用引号包裹属性值。"
+		return "HTML-entity-encode attribute values including quote characters, and always quote attribute values."
 	case model.CtxAttrUnquoted:
-		return "属性值必须用引号包裹。无引号属性只需一个空格就能注入新属性, 任何编码都补救不了。"
+		return "Attribute values must be quoted. In an unquoted attribute a single space is enough to inject a new attribute, and no encoding can fix that."
 	case model.CtxAttrName, model.CtxTagName:
-		return "标签名和属性名不应由用户输入拼接。请改为从固定白名单中取值。"
+		return "Tag and attribute names must not be built from user input. Take them from a fixed allowlist instead."
 	case model.CtxURLAttr:
-		return "URL 属性需要校验协议白名单, 只允许 http 和 https, 明确拒绝 javascript: 与 data:。"
+		return "Check URL attributes against a scheme allowlist: allow only http and https and reject javascript: and data:."
 	case model.CtxEventHandler:
-		return "事件处理器属性里不应出现任何用户数据。请改用 addEventListener 绑定, 数据通过 data-* 属性传递。"
+		return "Event handler attributes must not contain any user data. Bind handlers with addEventListener and pass data through data-* attributes."
 	case model.CtxScriptString, model.CtxScriptTmpl:
-		return "不要把数据拼进脚本字符串。改用 JSON 序列化并关闭 HTML 转义之外的处理, 或放入 data-* 属性由脚本读取。注意仅转义引号是不够的, </script> 依然能提前闭合脚本块。"
+		return "Do not concatenate data into JS strings. Serialize it as JSON with HTML-safe escaping, or put it in a data-* attribute that the script reads. Escaping quotes alone is not enough: </script> can still close the script block early."
 	case model.CtxScriptBlock:
-		return "用户输入被当作 JavaScript 代码执行。必须改为数据传递, 任何过滤方案在这个位置都不可靠。"
+		return "User input is executed as JavaScript code. Pass it as data instead; no filtering is reliable in this position."
 	case model.CtxScriptComment:
-		return "脚本注释中的用户数据可以用换行或注释闭合符逃逸。请不要把用户输入写进注释。"
+		return "User data in a script comment can escape with a newline or a comment terminator. Do not write user input into comments."
 	case model.CtxScriptData:
-		return "数据块里的内容不会被执行, 但 </script> 依然能提前闭合它并接上 HTML。请对写进块里的数据做 HTML 转义, 至少覆盖 < 字符; 读取方按 JSON 解析即可, 不要再用字符串拼接还原。"
+		return "Content of a data block is not executed, but </script> can still close it early and continue with HTML. HTML-escape the data written into the block, covering at least <; the reader should parse it as JSON, not rebuild it by string concatenation."
 	case model.CtxScriptRegex:
-		return "用户输入被拼进了正则字面量。一个斜杠就能闭合正则并接上任意语句, 而且拼进去的元字符还会改变匹配行为。请改用 new RegExp 并对输入做转义, 或干脆不让用户数据参与构造正则。"
+		return "User input is concatenated into a regex literal. A single slash closes the regex and allows any statement after it, and injected metacharacters also change what it matches. Use new RegExp with escaped input, or keep user data out of the regex."
 	case model.CtxStyleBlock:
-		return "不要把用户输入拼进样式块。改用 CSS 变量或预设的类名。"
+		return "Do not concatenate user input into style blocks. Use CSS variables or predefined class names."
 	case model.CtxHTMLComment:
-		return "HTML 注释中的用户数据可用 --> 逃逸。请对注释内容一并做转义, 或干脆不输出。"
+		return "User data in an HTML comment can escape with -->. Escape comment content too, or do not output it."
 	}
-	return "对输出做与上下文匹配的编码, 并考虑启用 Content-Security-Policy 作为纵深防御。"
+	return "Encode output for its context, and consider Content-Security-Policy as defense in depth."
 }

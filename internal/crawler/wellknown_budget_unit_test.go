@@ -137,7 +137,7 @@ func TestDiscoveredBudgetSkipIsCountedInStats(t *testing.T) {
 		t.Errorf("40 个主机读前 20 个、另 20 个记因预算没读, 实际 %+v", st)
 	}
 	joined := fmt.Sprint(logs)
-	if !containsAll(joined, "份额只有 60 个请求", "只读前 20 个", "另 20 个不读") {
+	if !containsAll(joined, "gets only 60 requests", "reading only the first 20", "20 not read") {
 		t.Errorf("跳过的原因和数量应有日志说明:\n%v", logs)
 	}
 
@@ -153,7 +153,7 @@ func TestDiscoveredBudgetSkipIsCountedInStats(t *testing.T) {
 	if st := c2.WellKnownStats(); st.Hosts != 0 || st.HostBudgetSkipped != 40 {
 		t.Errorf("整步跳过时应记 40 个主机因预算没读, 实际 %+v", st)
 	}
-	if !containsAll(fmt.Sprint(logs), "份额只有 2 个请求", "另 40 个不读") {
+	if !containsAll(fmt.Sprint(logs), "gets only 2 requests", "40 not read") {
 		t.Errorf("整步跳过的原因应有日志说明:\n%v", logs)
 	}
 }

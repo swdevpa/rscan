@@ -93,7 +93,8 @@ var allLocations = []model.ParamLocation{
 func TestEveryLocationHasChineseName(t *testing.T) {
 	for _, l := range allLocations {
 		got := locationLabel(l)
-		if got == "" || got == string(l) {
+		// The English labels for cookie and path are the enum values themselves.
+		if got == "" || (got == string(l) && l != model.LocCookie && l != model.LocPath) {
 			t.Errorf("位置 %s 没有中文名, 拿到 %q", l, got)
 		}
 	}

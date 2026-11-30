@@ -308,7 +308,7 @@ func TestStreamEarlyBlocksHaltAtThreshold(t *testing.T) {
 	lmu.Lock()
 	var halted bool
 	for _, l := range logs {
-		halted = halted || strings.Contains(l, "提前检测已被防护拦截")
+		halted = halted || strings.Contains(l, "early checks blocked by WAF")
 	}
 	lmu.Unlock()
 	if !halted {
@@ -566,7 +566,7 @@ func TestStreamRegretGovernorLatches(t *testing.T) {
 	lmu.Lock()
 	ok := false
 	for _, l := range logs {
-		ok = ok || strings.Contains(l, "全站参数名排名仍在变动")
+		ok = ok || strings.Contains(l, "parameter name ranking is still changing")
 	}
 	lmu.Unlock()
 	if !ok {

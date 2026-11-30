@@ -152,7 +152,7 @@ func TestTemplateInjection(t *testing.T) {
 
 	var hit *model.Finding
 	for _, f := range sc.Findings() {
-		if strings.Contains(f.DOMSink, "模板求值") {
+		if strings.Contains(f.DOMSink, "template evaluation") {
 			hit = f
 		}
 	}

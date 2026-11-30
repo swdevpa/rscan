@@ -165,12 +165,12 @@ func (c *Collector) Collect(ctx context.Context, q Query) Result {
 				tally.Why = map[string]string{}
 			}
 			tally.Why[s.Name()] = err.Error()
-			c.Log("  %-14s 失败: %v", s.Name(), err)
+			c.Log("  %-14s failed: %v", s.Name(), err)
 			return
 		}
 		res.PerSource[s.Name()] = len(got)
 		*into = append(*into, got...)
-		c.Log("  %-14s %d 条, 耗时 %s", s.Name(), len(got), time.Since(start).Round(time.Millisecond))
+		c.Log("  %-14s %d results in %s", s.Name(), len(got), time.Since(start).Round(time.Millisecond))
 	}
 
 	res.URL.Tried = len(c.URLSources)
@@ -195,7 +195,7 @@ func (c *Collector) Collect(ctx context.Context, q Query) Result {
 // statusError 带上状态码, 让调用方能分清"这次不行"和"别再试了"。
 type statusError struct{ Code int }
 
-func (e statusError) Error() string { return fmt.Sprintf("状态码 %d", e.Code) }
+func (e statusError) Error() string { return fmt.Sprintf("status code %d", e.Code) }
 
 // Transient 判断这个状态码值不值得再试一次。
 //

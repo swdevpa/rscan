@@ -161,12 +161,12 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 	var renderer crawler.Renderer
 	var browser *verify.Browser
 	if (cfg.VerifyExec || cfg.EnableDOM) && ctx.Err() == nil {
-		sink.Log("正在启动无头浏览器...")
+		sink.Log("Starting headless browser...")
 		br, err := verify.NewBrowser(ctx, cfg)
 		if err != nil {
-			sink.Log("警告: %v", err)
-			sink.Log("      将跳过浏览器验证, 结果置信度最高只到 probable, DOM 型检测不可用。")
-			sink.Log("      前端渲染的站点也会爬不动。可用 --browser-path 指定浏览器路径。")
+			sink.Log("Warning: %v", err)
+			sink.Log("      Browser verification will be skipped: confidence goes no higher than probable, DOM-based detection is unavailable.")
+			sink.Log("      Sites that render client-side cannot be crawled either. Use --browser-path to set the browser path.")
 		} else {
 			browser = br
 			br.Log = sink.Verbose // 浏览器回收之类的过程信息
@@ -188,9 +188,9 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 	cw.MaxPassiveEndpoints = opts.PassiveMax
 	// 可调上限必须在 Run 之前设好。全缺省时 SetCaps 什么都不改、不说话。
 	if !opts.Caps.IsZero() {
-		sink.Log("高级上限: %s", describeCaps(opts.Caps.Normalized()))
+		sink.Log("Advanced limits: %s", describeCaps(opts.Caps.Normalized()))
 		for _, n := range cw.SetCaps(opts.Caps) {
-			sink.Log("      注意: %s", n)
+			sink.Log("      Note: %s", n)
 		}
 	}
 
@@ -265,9 +265,9 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 	streaming := !opts.Sequential && !opts.Confirm
 	stream := startReconStream(ctx, cw, sc, streaming)
 	if streaming {
-		sink.Log("正在抓取站点, 同时侦察已发现的注入点 (只发无害探针)...")
+		sink.Log("Crawling the site and running recon on found injection points (harmless probes only)...")
 	} else {
-		sink.Log("正在抓取站点...")
+		sink.Log("Crawling the site...")
 	}
 
 	// ---- 并行 DOM ----
@@ -313,9 +313,9 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 			names = append(names, t)
 		}
 		sort.Strings(names)
-		sink.Log("识别到的技术: %s", strings.Join(names, ", "))
+		sink.Log("Detected technologies: %s", strings.Join(names, ", "))
 	}
-	sink.Log("发现 %d 个页面, %d 个端点, %d 个注入点", len(pages), cw.Endpoints(), len(points))
+	sink.Log("Found %d pages, %d endpoints, %d injection points", len(pages), cw.Endpoints(), len(points))
 	reportCaps(cfg, cw, hostsDropped, sink)
 	reportFolds(cw, sink)
 	diag := collectDiagnostics(cfg, cw)
@@ -331,9 +331,9 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 		pool := scanner.ParamPool(cw.ScriptParams(), points, 120)
 		eps := scanner.EndpointsForFuzz(pages, points)
 		if len(pool) > 0 && len(eps) > 0 {
-			sink.Log("正在试探候选参数: %d 个名字 x %d 个端点...", len(pool), len(eps))
+			sink.Log("Trying candidate parameters: %d names x %d endpoints...", len(pool), len(eps))
 			if extra := sc.DiscoverParams(ctx, eps, pool); len(extra) > 0 {
-				sink.Log("参数试探发现 %d 个有回显的新参数", len(extra))
+				sink.Log("Parameter discovery found %d new reflected parameters", len(extra))
 				fuzzExtra = extra
 				points = append(points, extra...)
 			}
@@ -345,7 +345,7 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 		switch {
 		case opts.Confirm:
 			sink.Log("")
-			sink.Log("正在验证反射型 XSS (会发送攻击载荷)...")
+			sink.Log("Verifying Reflected XSS (sends attack payloads)...")
 			sc.Mode = scanner.ModeConfirm
 			sc.ScanReflected(ctx, points)
 		case streaming:
@@ -353,12 +353,12 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 			// 新造出来的那些 —— 它们是抓取结束之后才出现的。
 			if len(fuzzExtra) > 0 {
 				sink.Log("")
-				sink.Log("正在侦察参数试探新发现的 %d 个注入点...", len(fuzzExtra))
+				sink.Log("Running recon on %d injection points found by parameter discovery...", len(fuzzExtra))
 				sc.ScanRecon(ctx, fuzzExtra)
 			}
 		default:
 			sink.Log("")
-			sink.Log("正在侦察注入点, 共 %d 个参数 (只发无害探针)...", len(points))
+			sink.Log("Running recon on injection points, %d parameters (harmless probes only)...", len(points))
 			sc.ScanRecon(ctx, points)
 		}
 	}
@@ -371,18 +371,18 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 	var blindTable string
 	if opts.BlindURL != "" && ctx.Err() == nil {
 		sink.Log("")
-		sink.Log("正在投放盲打载荷 (回调 %s)...", opts.BlindURL)
+		sink.Log("Planting Blind payloads (callback %s)...", opts.BlindURL)
 		if plants := sc.ScanBlind(ctx, points, opts.BlindURL); len(plants) > 0 {
 			blindTable = scanner.BlindTable(plants, opts.BlindURL)
-			sink.Log("已投放 %d 条, 对照表已落档。回调可能几分钟到几天后才到。", len(plants))
+			sink.Log("Planted %d payloads, lookup table saved. Callbacks may take minutes to days to arrive.", len(plants))
 		} else {
-			sink.Log("没有可投放的位置")
+			sink.Log("No places to plant payloads")
 		}
 	}
 
 	// ---- 存储型 ----
 	if cfg.EnableStored && ctx.Err() == nil {
-		sink.Log("正在检测存储型 XSS...")
+		sink.Log("Testing for Stored XSS...")
 		sc.ScanStored(ctx, points, pages)
 	}
 
@@ -406,7 +406,7 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 		targets := scanner.BuildDOMTargets(pages, points, cw.ScriptParams(), cw.MessageHandlers())
 		targets = capDOMTargets(targets, opts.DOMPageCap, sink)
 		if dom == nil {
-			sink.Log("正在检测 DOM 型 XSS, 共 %d 个页面...", len(targets))
+			sink.Log("Testing for DOM-based XSS on %d pages...", len(targets))
 			sc.ScanDOM(ctx, targets)
 		} else {
 			scanDOMFinal(ctx, sc, dom, targets, sink)
@@ -419,7 +419,7 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 	interrupted := ctx.Err() != nil
 	if interrupted {
 		sink.Log("")
-		sink.Log("扫描被中断, 下面是已完成部分的结果。")
+		sink.Log("Scan interrupted. Results below cover the completed part.")
 	}
 
 	// ---- 报告 ----
@@ -456,9 +456,9 @@ func Run(ctx context.Context, cfg *config.Config, opts Options, sink Sink) (*Res
 	// 被折叠掉的数据流模式单独交代一下, 免得使用者以为漏扫了。
 	if folded := sc.DOMPatternSummary(); len(folded) > 0 {
 		sink.Log("")
-		sink.Log("以下数据流在多个页面上重复出现, 每种只保留了前 %d 条:", 4)
+		sink.Log("These data flows repeat across many pages, only the first %d of each were kept:", 4)
 		for _, k := range report.SortedKeys(folded) {
-			sink.Log("  %-48s 共 %d 处", k, folded[k])
+			sink.Log("  %-48s %d times", k, folded[k])
 		}
 	}
 
@@ -504,11 +504,11 @@ func reportBudget(cfg *config.Config, cli *httpx.Client, sink Sink) {
 		return
 	}
 	sink.Log("")
-	sink.Log("注意: 请求预算 (--max-requests %d) 已经用尽, 扫描是在半途停下的。",
+	sink.Log("Note: the request budget (--max-requests %d) ran out, the scan stopped partway.",
 		cfg.MaxRequests)
-	sink.Log("      预算见底之后, 后面的注入点侦察和 DOM 检测都发不出请求,")
-	sink.Log("      等于那部分完全没有扫过 —— 不能据此认为它们没有问题。")
-	sink.Log("      这道闸门通常比 --max-pages 先卡住, 想扫更全先加大它。")
+	sink.Log("      After the budget ran out, later injection point recon and DOM tests could not send requests,")
+	sink.Log("      so that part was not scanned at all. Do not read it as free of issues.")
+	sink.Log("      This limit is usually hit before --max-pages. Raise it first for a fuller scan.")
 }
 
 // reportFolds 如实交代有意的折叠 (不是截断): 为了不把页数花在同一个模板的参数排列组合上,
@@ -521,10 +521,10 @@ func reportFolds(cw *crawler.Crawler, sink Sink) {
 	}
 	sink.Log("")
 	if facet > 0 {
-		sink.Log("说明: 分面导航里有 %d 个地址只是已抓过页面的参数排列组合, 为了不把页数花在同一模板上没有重复抓取 (它们的参数照常检测)。", facet)
+		sink.Log("Note: %d URLs in faceted navigation are only parameter combinations of pages already crawled. They were not crawled again, to avoid spending pages on one template (their parameters are still tested).", facet)
 	}
 	if route > 0 {
-		sink.Log("说明: 取值路由 (?page=/?mod=/?r= 这类) 里有 %d 个地址超出每路径的取值名额, 按原规则折叠没有抓取 (它们的参数照常检测)。", route)
+		sink.Log("Note: %d URLs in value routes (?page=/?mod=/?r= and similar) went over the per-path value quota and were folded, not crawled (their parameters are still tested).", route)
 	}
 }
 
@@ -546,43 +546,43 @@ func reportLedger(d *report.Diagnostics, pages int, sink Sink) {
 	add := func(format string, args ...any) { lines = append(lines, fmt.Sprintf(format, args...)) }
 
 	if d.Fetch != nil && degenerateScan(d, pages) && (d.Fetch.Failures > 0 || pages <= 1 || d.NoUsablePage()) {
-		s := fmt.Sprintf("说明: 页面抓取 %d 次, 其中 %d 次没有拿到响应", d.Fetch.Attempts, d.Fetch.Failures)
+		s := fmt.Sprintf("Note: %d page fetches, %d got no response", d.Fetch.Attempts, d.Fetch.Failures)
 		if len(d.Fetch.Errors) > 0 {
 			var parts []string
 			for _, e := range d.Fetch.Errors {
-				parts = append(parts, fmt.Sprintf("%s %d 次", failClassName(e.Class), e.Count))
+				parts = append(parts, fmt.Sprintf("%s %d", failClassName(e.Class), e.Count))
 			}
 			s += ": " + strings.Join(parts, ", ")
 		}
-		s += "。"
+		s += "."
 		lines = append(lines, s)
 		if len(d.Fetch.Status) > 0 {
 			var parts []string
 			for _, st := range d.Fetch.Status {
 				parts = append(parts, fmt.Sprintf("%s %d", st.Bucket, st.Count))
 			}
-			add("说明: 拿到响应的抓取按状态分: %s。", strings.Join(parts, ", "))
+			add("Note: fetches with a response, by status: %s.", strings.Join(parts, ", "))
 		}
 	}
 	if c := d.Crawl; c != nil {
 		if c.SigFolded > 0 {
-			s := fmt.Sprintf("说明: 同模板折叠: 有 %d 个地址属于已经抓满 %d 个实例的端点形状 (共 %d 类), 没有重复抓取 (它们 URL 上的参数照常检测)",
+			s := fmt.Sprintf("Note: same-template folding: %d URLs belong to endpoint shapes that already had %d instances crawled (%d shapes), not crawled again (parameters in their URLs are still tested)",
 				c.SigFolded, crawler.MaxPagesPerEndpoint, c.SigFamilies)
 			if c.FoldOverflow > 0 {
 				// 形状表满了: "共几类"和榜单只覆盖表里的那部分, 总数 (上面的地址数) 不丢。
-				s += fmt.Sprintf("; 形状表已满, 另有 %d 个折叠没能归类, 类数和榜单是下限", c.FoldOverflow)
+				s += fmt.Sprintf("; the shape table is full, %d more folds could not be grouped, so the shape count and top list are lower bounds", c.FoldOverflow)
 			}
 			var tops []string
 			for i, f := range c.TopFolds {
 				if i >= ledgerFoldsShown {
 					break
 				}
-				tops = append(tops, fmt.Sprintf("%s 共 %d 个, 例: %s", f.Shape, f.Count, f.Example))
+				tops = append(tops, fmt.Sprintf("%s %d, e.g. %s", f.Shape, f.Count, f.Example))
 			}
 			if len(tops) > 0 {
-				s += "。最多的: " + strings.Join(tops, "; ")
+				s += ". Most common: " + strings.Join(tops, "; ")
 			}
-			lines = append(lines, s+"。")
+			lines = append(lines, s+".")
 		}
 		if c.OutOfScope > 0 {
 			var hs []string
@@ -592,7 +592,7 @@ func reportLedger(d *report.Diagnostics, pages int, sink Sink) {
 				}
 				hs = append(hs, fmt.Sprintf("%s (%d)", h.Host, h.Count))
 			}
-			add("说明: 站点链接到 %d 个授权范围外的地址, 没有访问。最多的主机: %s。", c.OutOfScope, strings.Join(hs, ", "))
+			add("Note: the site links to %d URLs outside the authorized scope, not visited. Top hosts: %s.", c.OutOfScope, strings.Join(hs, ", "))
 			if len(c.SiblingHosts) > 0 {
 				var sh []string
 				for i, h := range c.SiblingHosts {
@@ -601,12 +601,12 @@ func reportLedger(d *report.Diagnostics, pages int, sink Sink) {
 					}
 					sh = append(sh, fmt.Sprintf("%s (%d)", h.Host, h.Count))
 				}
-				add("      其中与目标同属一个域名的兄弟主机: %s。", strings.Join(sh, ", "))
-				add("      如果它们也在授权范围内, 想一并扫描可加 --scope \"*.主域\" 或列出具体主机 (这只是提示, 作用域不会自动放宽)。")
+				add("      Sibling hosts under the same domain as the target: %s.", strings.Join(sh, ", "))
+				add("      If they are also in the authorized scope, add --scope \"*.<domain>\" or list the hosts to scan them too (this is only a hint, the scope is not widened automatically).")
 			}
 		}
 		if c.Excluded > 0 {
-			add("说明: 有 %d 个地址的主机在范围内, 但被 --exclude / --include 规则挡下, 没有访问。", c.Excluded)
+			add("Note: %d URLs have an in-scope host but were blocked by --exclude / --include rules, not visited.", c.Excluded)
 		}
 		if c.Dangerous > 0 {
 			var ex []string
@@ -616,26 +616,26 @@ func reportLedger(d *report.Diagnostics, pages int, sink Sink) {
 				}
 				ex = append(ex, fmt.Sprintf("%s [%s]", s.URL, s.Keyword))
 			}
-			add("说明: 有 %d 个地址命中破坏性关键字 (登出、删除一类), 按只读约定没有访问, 例如: %s。", c.Dangerous, strings.Join(ex, "; "))
+			add("Note: %d URLs matched a destructive keyword (logout, delete and similar), not visited per the read-only rule, e.g.: %s.", c.Dangerous, strings.Join(ex, "; "))
 		}
 		if c.ReadOnlySkipped > 0 {
 			ex := c.ReadOnlySamples
 			if len(ex) > ledgerFoldsShown {
 				ex = ex[:ledgerFoldsShown]
 			}
-			add("说明: 有 %d 个写入类请求 (POST 表单、JSON 接口) 按只读约定没有检测, 例如: %s。要检测它们加 --test-post (会向目标提交数据)。", c.ReadOnlySkipped, strings.Join(ex, "; "))
+			add("Note: %d write requests (POST forms, JSON APIs) were not tested per the read-only rule, e.g.: %s. Add --test-post to test them (submits data to the target).", c.ReadOnlySkipped, strings.Join(ex, "; "))
 		}
 		if c.LeftoverAtStop > 0 || c.LeftoverSeeds > 0 {
-			add("说明: 扫描被中断时, 还有 %d 个已发现的地址排在队列里没来得及抓取 (另有 %d 个后到的种子没来得及处理)。", c.LeftoverAtStop, c.LeftoverSeeds)
+			add("Note: when the scan was interrupted, %d found URLs were still queued and not crawled (plus %d late seeds not processed).", c.LeftoverAtStop, c.LeftoverSeeds)
 		}
 	}
 	if r := d.Render; r != nil {
 		if r.Rendered > 0 {
-			add("说明: 浏览器渲染了 %d 个页面 (失败 %d, 超时 %d); 渲染期间浏览器自己发出了 %d 个请求, 这些请求不经过限速, 也不计入 --max-requests。",
+			add("Note: the browser rendered %d pages (%d failed, %d timed out); while rendering, the browser itself sent %d requests, which bypass the rate limit and do not count toward --max-requests.",
 				r.Rendered, r.Failed, r.Timeouts, r.BrowserRequests)
 		}
 		if r.StubRenders > 0 {
-			add("说明: 有 %d 个跳转到站外的 3xx 页面被送进了浏览器渲染, 浏览器会一路跟到站外。", r.StubRenders)
+			add("Note: %d 3xx pages redirecting off-site were sent to the browser to render, and the browser follows them off-site.", r.StubRenders)
 		}
 	}
 	if len(lines) == 0 {
@@ -651,19 +651,19 @@ func reportLedger(d *report.Diagnostics, pages int, sink Sink) {
 func failClassName(class string) string {
 	switch class {
 	case report.ErrClassDNS:
-		return "域名解析失败"
+		return "DNS lookup failed"
 	case report.ErrClassRefused:
-		return "连接被拒绝"
+		return "connection refused"
 	case report.ErrClassReset:
-		return "连接被重置"
+		return "connection reset"
 	case report.ErrClassTimeout:
-		return "超时"
+		return "timeout"
 	case report.ErrClassTLS:
-		return "TLS 握手失败"
+		return "TLS handshake failed"
 	case report.ErrClassBudget:
-		return "预算已用尽"
+		return "budget exhausted"
 	}
-	return "其他错误"
+	return "other error"
 }
 
 // reportCaps 在上限真的把抓取截断时说明情况。
@@ -692,37 +692,37 @@ func reportCaps(cfg *config.Config, cw *crawler.Crawler, hostsDropped int, sink 
 		ppDropped > 0 || jsQuota > 0 || deepOver > 0 || lateCapped > 0 ||
 		wkDropped > 0 || wk.UnreadSitemaps > 0
 	if capped {
-		sink.Log("注意: 本次抓取被上限截断, 结论只覆盖已抓到的部分。")
+		sink.Log("Note: this crawl was cut off by a limit, results cover only the crawled part.")
 	} else {
-		sink.Log("注意: 有内容没能取到, 结论只覆盖已抓到的部分。")
+		sink.Log("Note: some content could not be fetched, results cover only the crawled part.")
 	}
 	if byPages > 0 {
-		sink.Log("      有 %d 个已发现的地址因页数上限 (最多页数 / --max-pages %d) 没有抓取。", byPages, cfg.MaxPages)
+		sink.Log("      %d found URLs were not crawled because of the page limit (max pages / --max-pages %d).", byPages, cfg.MaxPages)
 	}
 	if byDepth > 0 {
-		sink.Log("      有 %d 个地址因深度上限 (抓取深度 / --depth %d) 没有展开。", byDepth, cfg.MaxDepth)
+		sink.Log("      %d URLs were not expanded because of the depth limit (crawl depth / --depth %d).", byDepth, cfg.MaxDepth)
 	}
 	if hostDropped > 0 {
 		// 单主机页数上限跟全局页数上限是两道闸门: 调大后者对它没有作用,
 		// 不分开说, 使用者会照着上一条去加大"最多页数", 然后发现毫无变化。
-		sink.Log("      有 %d 个地址因单主机页数上限 (每主机页数 / --pages-per-host %d) 没有抓取, 主要在: %s。",
+		sink.Log("      %d URLs were not crawled because of the per-host page limit (pages per host / --pages-per-host %d), mostly on: %s.",
 			hostDropped, cw.MaxPagesPerHost, hostCapNames(hostCaps))
-		sink.Log("      这一道跟「最多页数」是两回事, 调大「最多页数」对它没有作用。")
+		sink.Log("      This is separate from \"max pages\". Raising \"max pages\" has no effect on it.")
 	}
 	if hostsDropped > 0 {
-		sink.Log("      通配符展开后有 %d 个可扫主机因主机数上限 (--max-hosts) 整个没扫。", hostsDropped)
-		sink.Log("      具体是哪些主机, 主机发现阶段的日志里点了名, 报告 coverage.hosts_dropped_names 里也有。")
+		sink.Log("      After wildcard expansion, %d scannable hosts were skipped entirely because of the host limit (--max-hosts).", hostsDropped)
+		sink.Log("      The host discovery log names them, and so does coverage.hosts_dropped_names in the report.")
 	}
 	if ppDropped > 0 {
 		// 这道上限和上面两道不一样: 被丢掉的端点是整个不存在的,
 		// 参数也不会登记成注入点, 等于那部分资产从没进过视野。
-		sink.Log("      归档里另有 %d 个不同端点因配额 (--passive-endpoints %d) 被整个丢弃。",
+		sink.Log("      %d more distinct endpoints from web archives were dropped entirely because of the quota (--passive-endpoints %d).",
 			ppDropped, ppLimit)
-		sink.Log("      注意这一条比上面两条更重: 被丢的端点连注入点都不会登记,")
-		sink.Log("      那部分资产这次根本没进过视野 —— 而归档里那些没有任何链接")
-		sink.Log("      指向的老接口, 恰恰是最容易出货的地方。")
-		sink.Log("      配额按 --max-requests 推算, 想多采纳就加大它, 或用")
-		sink.Log("      --passive-endpoints 直接指定。")
+		sink.Log("      This one matters more than the two above: dropped endpoints do not even register injection points,")
+		sink.Log("      so those assets were never seen in this scan. Old APIs in the archives that no page")
+		sink.Log("      links to are often where findings are.")
+		sink.Log("      The quota is derived from --max-requests. Raise it to adopt more, or set")
+		sink.Log("      --passive-endpoints directly.")
 	}
 	// 脚本没读到跟页面没抓到不是一回事。一个打包产物里能挖出几十个端点、
 	// 上百个参数名, 还带着 source map 和惰性分包这两条向下的路 ——
@@ -731,22 +731,22 @@ func reportCaps(cfg *config.Config, cw *crawler.Crawler, hostsDropped int, sink 
 	// 两种原因分开说: 撞配额该去加预算, 抓不下来是那个文件够不着,
 	// 合成一句就会把人引去调一个根本没卡住的旋钮。
 	if jsQuota > 0 {
-		sink.Log("      另有 %d 个站内脚本因配额 (上限 %d) 没轮到读取。", jsQuota, jsLimit)
-		sink.Log("      脚本是端点的主要藏身处, 少读一个丢的是一整片视野;")
-		sink.Log("      加大 --max-requests 可以同时放宽这道配额。")
+		sink.Log("      %d more on-site scripts were not read because of the quota (limit %d).", jsQuota, jsLimit)
+		sink.Log("      Scripts are where most endpoints hide, so each unread script can hide many of them;")
+		sink.Log("      raising --max-requests also raises this quota.")
 	}
 	if jsUnread > 0 {
-		sink.Log("      另有 %d 个站内脚本重试后仍然没能读取 (超时、被拦或体积超限)。", jsUnread)
-		sink.Log("      这跟配额无关, 加大预算也没用; 它们里面的端点这次没进视野。")
+		sink.Log("      %d more on-site scripts could not be read after retries (timeout, blocked or too large).", jsUnread)
+		sink.Log("      This is not a quota issue, a bigger budget does not help; endpoints in them were not seen in this scan.")
 	}
 	// 惰性分包和 source map 走的是另一道配额, 跟上面的入口脚本配额不是一回事:
 	// 入口脚本读到了, 它引用的分包却可能没轮到 —— 路由表和接口调用多半在分包里。
 	if deepOver > 0 {
-		sink.Log("      另有 %d 个惰性分包或 source map 因深挖配额 (全局 %d 个, 每个主机最多 %d 个) 没有取回。",
+		sink.Log("      %d more lazy chunks or source maps were not fetched because of the deep-fetch quota (%d global, at most %d per host).",
 			deepOver, deepLimit, deepShare)
-		sink.Log("      这个数是上界: 里面可能含本来就不存在的候选地址。没取回的分包里的路由和接口这次没进视野;")
+		sink.Log("      This number is an upper bound: it may include candidate URLs that do not exist. Routes and APIs in chunks not fetched were not seen in this scan;")
 		// 自动推算的全局配额取预算的千分之二 (30~300), 每主机份额默认 30; 两者现在都能用选项调大。
-		sink.Log("      自动的全局配额取请求预算 (--max-requests) 的千分之二 (30~300 个), 每主机份额默认 %d 个; 两者都可以用下面的选项单独调大。", crawler.DefaultDeepPerHost)
+		sink.Log("      the automatic global quota is 0.2%% of the request budget (--max-requests) (30 to 300), the per-host share defaults to %d; both can be raised with the options below.", crawler.DefaultDeepPerHost)
 		if adv != nil {
 			for _, l := range deepAdviceLines(adv.Deep) {
 				sink.Log("%s", l)
@@ -756,7 +756,7 @@ func reportCaps(cfg *config.Config, cw *crawler.Crawler, hostsDropped int, sink 
 	// 归档种子有两拨: 抓取期间到的排进队列, 抓取主体结束之后才到的单独有一份页数预算
 	// (最多页数的四分之一)。后一拨被挡下的这里点名, 免得以为归档地址都抓过了。
 	if lateCapped > 0 {
-		sink.Log("      抓取主体结束后才到的归档种子里, 有 %d 个因后到种子的页数预算 (最多页数的四分之一) 或每主机页数没有抓取。", lateCapped)
+		sink.Log("      Of the web archive seeds that arrived after the main crawl, %d were not crawled because of the late-seed page budget (a quarter of max pages) or pages per host.", lateCapped)
 	}
 	// robots.txt 和 sitemap 是站点亲口列出的入口, 采纳有上限 (500, 按形状轮转选取)。
 	if wkDropped > 0 || wk.UnreadSitemaps > 0 {
@@ -769,7 +769,7 @@ func reportCaps(cfg *config.Config, cw *crawler.Crawler, hostsDropped int, sink 
 			if adv != nil && adv.Sitemap != nil {
 				entryCap = adv.Sitemap.Cap
 			}
-			sink.Log("      目标站点的 robots.txt / sitemap 里另有约 %d 个入口没有采纳 (上限 %d, 已按形状轮转选取)。", targetDropped, entryCap)
+			sink.Log("      About %d more entries in the target's robots.txt / sitemap were not adopted (limit %d, picked round-robin by shape).", targetDropped, entryCap)
 			if adv != nil {
 				if l := sitemapAdviceLine(adv.Sitemap); l != "" {
 					sink.Log("%s", l)
@@ -781,7 +781,7 @@ func reportCaps(cfg *config.Config, cw *crawler.Crawler, hostsDropped int, sink 
 			if wk.HostQuota > 0 {
 				perHost, total = wk.HostQuota, wk.HostTotalCap
 			}
-			sink.Log("      通配符发现的主机的 robots.txt / sitemap 里另有约 %d 个入口没有采纳 (每主机最多 %d 个, 合计最多 %d 个, 合计还按请求预算缩)。", hostEntriesDropped, perHost, total)
+			sink.Log("      About %d more entries in the robots.txt / sitemap of wildcard-discovered hosts were not adopted (at most %d per host, at most %d in total, the total also shrinks with the request budget).", hostEntriesDropped, perHost, total)
 			if adv != nil {
 				for _, l := range hostAdviceLines(adv.HostEntries) {
 					sink.Log("%s", l)
@@ -789,14 +789,14 @@ func reportCaps(cfg *config.Config, cw *crawler.Crawler, hostsDropped int, sink 
 			}
 		}
 		if wk.UnreadSitemaps > 0 {
-			sink.Log("      sitemap 索引里有 %d 个子 sitemap 因读取上限没有读取。", wk.UnreadSitemaps)
+			sink.Log("      %d child sitemaps in sitemap indexes were not read because of the read limit.", wk.UnreadSitemaps)
 		}
 	}
 	if byPages > 0 || byDepth > 0 || hostDropped > 0 || lateCapped > 0 {
-		sink.Log("      因页数或深度没抓的那些地址, 其参数仍然登记为注入点并会被检测。")
+		sink.Log("      Parameters of URLs not crawled because of page or depth limits are still registered as injection points and tested.")
 	}
 	if capped {
-		sink.Log("      想扫全就加大对应上限重跑, 同时注意 --max-requests %d 这道总闸。", cfg.MaxRequests)
+		sink.Log("      For a full scan, raise the matching limit and run again, and mind the overall --max-requests %d limit.", cfg.MaxRequests)
 	}
 }
 
@@ -812,9 +812,9 @@ func capDOMTargets(targets []scanner.DOMTarget, cap int, sink Sink) []scanner.DO
 	if cap <= 0 || len(targets) <= cap {
 		return targets
 	}
-	sink.Log("注意: DOM 检测目标有 %d 个, 按本次设置的上限只测了前 %d 个。", len(targets), cap)
-	sink.Log("      其余 %d 个这次没有测 —— 它们的结论是空白, 不是没有问题。", len(targets)-cap)
-	sink.Log("      想扫全就调大 DOM 页数上限 (命令行 --dom-max-pages, 界面上的同名选项)。")
+	sink.Log("Note: there were %d DOM test targets, only the first %d were tested because of the configured limit.", len(targets), cap)
+	sink.Log("      The other %d were not tested. They have no result, which does not mean they are free of issues.", len(targets)-cap)
+	sink.Log("      For a full scan, raise the DOM page limit (--dom-max-pages on the command line, the option of the same name in the UI).")
 	return targets[:cap]
 }
 
@@ -901,7 +901,7 @@ func checkSession(ctx context.Context, cfg *config.Config, cli *httpx.Client, lo
 	noteLimited := func(r *httpx.Response) {
 		if r != nil && r.RateLimited && !limited {
 			limited = true
-			logf("无法验证登录凭据: 目标在限速 (HTTP %d), 取回的不是真实页面。凭据是否生效没有结论, 不代表它有效。", r.Status)
+			logf("Cannot verify the login credentials: the target is rate limiting (HTTP %d), the fetched page is not the real page. Whether the credentials work is unknown, which does not mean they work.", r.Status)
 		}
 	}
 
@@ -934,7 +934,7 @@ func checkSession(ctx context.Context, cfg *config.Config, cli *httpx.Client, lo
 		logf("%s", w)
 		logf("")
 	} else if st == scanner.SessionActive {
-		logf("登录凭据已生效, 本次覆盖登录后的区域。")
+		logf("Login credentials work, this scan covers the logged-in area.")
 		logf("")
 	}
 	return st

@@ -59,14 +59,14 @@ func TestOffsiteStubWithEndpointIsNotACleanVerdict(t *testing.T) {
 		t.Error("只拿到一个站外跳转存根的扫描不可信 (即使它登记了一个带参数的端点)")
 	}
 	w := r.Warning()
-	for _, want := range []string{"idp.example.net", "302", "超出作用域", `--scope "idp.example.net"`, "--cookie", "没有真正进入站点"} {
+	for _, want := range []string{"idp.example.net", "302", "out of scope", `--scope "idp.example.net"`, "--cookie", "never really got into the site"} {
 		if !strings.Contains(w, want) {
 			t.Errorf("警告里缺 %q:\n%s", want, w)
 		}
 	}
 	var buf bytes.Buffer
 	r.WriteText(&buf)
-	if strings.Contains(buf.String(), "未发现 XSS 漏洞") || !strings.Contains(buf.String(), "没有得到有效结果") {
+	if strings.Contains(buf.String(), "No vulnerabilities found") || !strings.Contains(buf.String(), "No usable results") {
 		t.Errorf("文本报告的结论不对:\n%s", buf.String())
 	}
 	// 对照: 同样的页数 / 端点数, 但抓到了一个 2xx 页面 (没有账目表示站内页面的情形) 照旧可信, 一个字没变。
@@ -90,13 +90,13 @@ func TestManyOffsiteStubsIsNotACleanVerdict(t *testing.T) {
 			t.Errorf("endpoints=%d: 6 个页面全是站外存根的扫描不可信", ep)
 		}
 		w := r.Warning()
-		for _, want := range []string{"抓到的 6 个页面", "跳转到站外 6 次", "sso.example.net", "没有真正进入站点"} {
+		for _, want := range []string{"none of the 6 crawled pages", "redirected off-site 6 times", "sso.example.net", "never really got into the site"} {
 			if !strings.Contains(w, want) {
 				t.Errorf("endpoints=%d: 警告里缺 %q:\n%s", ep, want, w)
 			}
 		}
 		// 不能说成"只抓到入口页"或"纯接口主机" —— 页面不止一个。
-		if strings.Contains(w, "只抓到入口页") || strings.Contains(w, "纯接口主机") {
+		if strings.Contains(w, "only the entry page was crawled") || strings.Contains(w, "API-only host") {
 			t.Errorf("endpoints=%d: 多页存根不该用入口页的说法:\n%s", ep, w)
 		}
 	}
@@ -109,7 +109,7 @@ func TestManyOffsiteStubsIsNotACleanVerdict(t *testing.T) {
 	}
 	// 被防护设备拦下的情形由 Blocked 分支先说, 不被新分支盖掉。
 	bl := Build(nil, time.Now(), nil, Summary{Pages: 6, Endpoints: 3, InjectionPoints: 6, Blocked: 4, Diagnostics: d})
-	if !strings.Contains(bl.Warning(), "防护设备拦截") {
+	if !strings.Contains(bl.Warning(), "blocked by WAF") {
 		t.Errorf("被拦的警告不该被盖掉: %q", bl.Warning())
 	}
 }
@@ -136,7 +136,7 @@ func TestZeroPageCauseNotShadowedBySkippedSeeds(t *testing.T) {
 		Fetch: &FetchHealth{Attempts: 2, Failures: 2, Errors: []ErrorClass{{Class: ErrClassRefused, Count: 2, Example: "connectex: refused"}}},
 	}
 	w := Build(nil, time.Now(), nil, Summary{Pages: 0, Diagnostics: d}).Warning()
-	if !strings.Contains(w, "连接被拒绝") || strings.Contains(w, "一个请求都没发") {
+	if !strings.Contains(w, "connection refused") || strings.Contains(w, "not a single request was sent") {
 		t.Errorf("应当说连接被拒绝, 而不是入口被挡在门外:\n%s", w)
 	}
 	// 对照: 所有入口都被挡下时才说"一个请求都没发"。
@@ -145,7 +145,7 @@ func TestZeroPageCauseNotShadowedBySkippedSeeds(t *testing.T) {
 		{URL: "http://t.example/exit", Class: ErrClassSkippedDangerous},
 	}}
 	w2 := Build(nil, time.Now(), nil, Summary{Pages: 0, Diagnostics: only}).Warning()
-	if !strings.Contains(w2, "不在作用域内") || !strings.Contains(w2, "一个请求都没发") {
+	if !strings.Contains(w2, "is out of scope") || !strings.Contains(w2, "not a single request was sent") {
 		t.Errorf("全部入口被挡下时应当照旧说明:\n%s", w2)
 	}
 }
@@ -157,23 +157,23 @@ func TestEntryOnlyStoppedOrBudgetCutIsNotCalledAPIHost(t *testing.T) {
 		Crawl: &CrawlLedger{LeftoverAtStop: 18},
 	}}
 	w := Build(nil, time.Now(), nil, interrupted).Warning()
-	if !strings.Contains(w, "中断") || !strings.Contains(w, "18 个") || strings.Contains(w, "纯接口主机") || strings.Contains(w, "加大深度没有用") {
+	if !strings.Contains(w, "interrupted") || !strings.Contains(w, "18 discovered URLs") || strings.Contains(w, "API-only host") || strings.Contains(w, "Raising the depth will not help") {
 		t.Errorf("被中断的扫描应当说中断:\n%s", w)
 	}
 	seedsOnly := interrupted
 	seedsOnly.Diagnostics = &Diagnostics{Crawl: &CrawlLedger{LeftoverSeeds: 3}}
-	if w := Build(nil, time.Now(), nil, seedsOnly).Warning(); !strings.Contains(w, "中断") {
+	if w := Build(nil, time.Now(), nil, seedsOnly).Warning(); !strings.Contains(w, "interrupted") {
 		t.Errorf("只有后到的种子没处理完也是中断:\n%s", w)
 	}
 	budget := Summary{Pages: 1, InjectionPoints: 1, Coverage: &Coverage{BudgetExhausted: true}}
 	w = Build(nil, time.Now(), nil, budget).Warning()
-	if !strings.Contains(w, "请求预算") || !strings.Contains(w, "--max-requests") || strings.Contains(w, "纯接口主机") {
+	if !strings.Contains(w, "request budget") || !strings.Contains(w, "--max-requests") || strings.Contains(w, "API-only host") {
 		t.Errorf("预算用尽的扫描应当说预算:\n%s", w)
 	}
 	both := interrupted
 	both.Coverage = &Coverage{BudgetExhausted: true}
 	w = Build(nil, time.Now(), nil, both).Warning()
-	if !strings.Contains(w, "中断") || !strings.Contains(w, "请求预算") {
+	if !strings.Contains(w, "interrupted") || !strings.Contains(w, "request budget") {
 		t.Errorf("两者都成立时两句都要说:\n%s", w)
 	}
 	// 入口自己的落点 (站外跳转) 比"被中断"更根本, 仍然先说它。
@@ -189,7 +189,7 @@ func TestEntryOnlyStoppedOrBudgetCutIsNotCalledAPIHost(t *testing.T) {
 	plain := Build(nil, time.Now(), nil, Summary{Pages: 1, InjectionPoints: 1, Diagnostics: &Diagnostics{
 		Entry: []EntryOutcome{{URL: "https://t.example/", Status: 200}},
 	}}).Warning()
-	if !strings.Contains(plain, "纯接口主机的典型形态") || !strings.Contains(plain, "加大深度没有用") {
+	if !strings.Contains(plain, "typical of an API-only host") || !strings.Contains(plain, "Raising the depth will not help") {
 		t.Errorf("没有中断 / 预算证据时应当是原来的说明:\n%s", plain)
 	}
 }
@@ -201,7 +201,7 @@ func TestEntry401And403MentionAuthAndBotProtection(t *testing.T) {
 			Entry: []EntryOutcome{{URL: "https://t.example/", Status: st}},
 		}}
 		w := Build(nil, time.Now(), nil, s).Warning()
-		for _, want := range []string{"入口返回 HTTP", "登录", "--cookie", "机器人防护", "--rate 2", "拒绝访问"} {
+		for _, want := range []string{"entry returned HTTP", "login", "--cookie", "bot protection", "--rate 2", "access denied"} {
 			if !strings.Contains(w, want) {
 				t.Errorf("%d: 警告里缺 %q:\n%s", st, want, w)
 			}
@@ -210,7 +210,7 @@ func TestEntry401And403MentionAuthAndBotProtection(t *testing.T) {
 	// 对照: 404 / 500 仍是原来的说法。
 	s := Summary{Pages: 1, InjectionPoints: 1, Diagnostics: &Diagnostics{Entry: []EntryOutcome{{URL: "https://t.example/", Status: 404}}}}
 	w := Build(nil, time.Now(), nil, s).Warning()
-	if !strings.Contains(w, "入口返回 HTTP 404") || strings.Contains(w, "机器人防护") {
+	if !strings.Contains(w, "entry returned HTTP 404") || strings.Contains(w, "bot protection") {
 		t.Errorf("404 不该带登录 / 防护的说法:\n%s", w)
 	}
 }

@@ -35,7 +35,7 @@ func NewLiveWriter(dir, target string) (*LiveWriter, error) {
 		dir = "."
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, fmt.Errorf("创建输出目录失败: %w", err)
+		return nil, fmt.Errorf("create output directory: %w", err)
 	}
 
 	base := fmt.Sprintf("rscan-%s-%s", safeName(target), time.Now().Format("20060102-150405"))
@@ -45,16 +45,16 @@ func NewLiveWriter(dir, target string) (*LiveWriter, error) {
 	// 追加模式打开。即便同名文件已存在也只会往后写, 不会把已有结果冲掉。
 	jf, err := os.OpenFile(jp, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
-		return nil, fmt.Errorf("创建落档文件失败: %w", err)
+		return nil, fmt.Errorf("create live output file: %w", err)
 	}
 	tf, err := os.OpenFile(tp, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		jf.Close()
-		return nil, fmt.Errorf("创建落档文件失败: %w", err)
+		return nil, fmt.Errorf("create live output file: %w", err)
 	}
 
 	w := &LiveWriter{jsonl: jf, text: tf, jsonPath: jp, textPath: tp}
-	fmt.Fprintf(tf, "rscan v%s  扫描目标 %s  开始于 %s\n",
+	fmt.Fprintf(tf, "rscan v%s  target %s  started %s\n",
 		Version, target, time.Now().Format("2006-01-02 15:04:05"))
 	fmt.Fprintf(tf, "%s\n", strings.Repeat("=", 78))
 	_ = tf.Sync()
@@ -139,43 +139,43 @@ func renderFindingText(f *model.Finding, index int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "\n[%d] %s / %s / %s\n", index,
 		severityLabel(f.Severity), kindLabel(f.Kind), confidenceLabel(f.Confidence))
-	fmt.Fprintf(&b, "    时间   %s\n", f.DetectedAt.Format("15:04:05"))
-	fmt.Fprintf(&b, "    地址   %s %s\n", f.Method, f.URL)
-	fmt.Fprintf(&b, "    参数   %s (%s)\n", f.Param, locationLabel(f.Location))
+	fmt.Fprintf(&b, "    Time          %s\n", f.DetectedAt.Format("15:04:05"))
+	fmt.Fprintf(&b, "    URL           %s %s\n", f.Method, f.URL)
+	fmt.Fprintf(&b, "    Parameter     %s (%s)\n", f.Param, locationLabel(f.Location))
 
 	if f.DOMSink != "" {
-		fmt.Fprintf(&b, "    数据流 %s -> %s\n", f.DOMSource, f.DOMSink)
+		fmt.Fprintf(&b, "    Data flow     %s -> %s\n", f.DOMSource, f.DOMSink)
 	} else {
-		fmt.Fprintf(&b, "    上下文 %s\n", contextLabel(f.Context))
+		fmt.Fprintf(&b, "    Context       %s\n", contextLabel(f.Context))
 	}
 	if f.TriggerURL != "" && f.TriggerURL != f.URL {
-		fmt.Fprintf(&b, "    触发页 %s\n", f.TriggerURL)
+		fmt.Fprintf(&b, "    Trigger page  %s\n", f.TriggerURL)
 	}
 	if f.Kept != "" {
-		fmt.Fprintf(&b, "    存活   %s\n", f.Kept)
+		fmt.Fprintf(&b, "    Surviving     %s\n", f.Kept)
 	}
 	if f.Filtered != "" {
-		fmt.Fprintf(&b, "    过滤   %s\n", f.Filtered)
+		fmt.Fprintf(&b, "    Filtered      %s\n", f.Filtered)
 	}
 	if f.Payload != "" {
-		fmt.Fprintf(&b, "    已验证 %s\n", f.Payload)
+		fmt.Fprintf(&b, "    Verified      %s\n", f.Payload)
 	}
 	if len(f.Suggested) > 0 {
-		b.WriteString("    建议   (扫描器未发送)\n")
+		b.WriteString("    Suggestion    (not sent by the scanner)\n")
 		for _, s := range f.Suggested {
-			fmt.Fprintf(&b, "           %s\n", s)
+			fmt.Fprintf(&b, "                  %s\n", s)
 		}
 	}
 	if f.ProbeURL != "" {
-		fmt.Fprintf(&b, "    探针   %s\n", f.ProbeURL)
+		fmt.Fprintf(&b, "    Probe URL     %s\n", f.ProbeURL)
 	}
 	if f.CURL != "" {
-		fmt.Fprintf(&b, "    复现   %s\n", f.CURL)
+		fmt.Fprintf(&b, "    Reproduce     %s\n", f.CURL)
 	}
 	if f.Evidence != "" {
-		fmt.Fprintf(&b, "    证据   %s\n", truncate(f.Evidence, 200))
+		fmt.Fprintf(&b, "    Evidence      %s\n", truncate(f.Evidence, 200))
 	}
-	fmt.Fprintf(&b, "    编号   %s\n", f.ID)
+	fmt.Fprintf(&b, "    ID            %s\n", f.ID)
 	return b.String()
 }
 
@@ -185,21 +185,21 @@ func renderFindingText(f *model.Finding, index int) string {
 // 否则翻半天日志也找不到。所以这里用独立的多行块而不是又一行进度。
 func RenderFindingBrief(f *model.Finding, index int) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n  >>> 发现 #%d  [%s / %s]\n", index, severityLabel(f.Severity), kindLabel(f.Kind))
+	fmt.Fprintf(&b, "\n  >>> finding #%d  [%s / %s]\n", index, severityLabel(f.Severity), kindLabel(f.Kind))
 	fmt.Fprintf(&b, "      %s %s\n", f.Method, truncate(f.URL, 110))
 	if f.DOMSink != "" {
-		fmt.Fprintf(&b, "      参数 %s   数据流 %s -> %s\n", f.Param, f.DOMSource, f.DOMSink)
+		fmt.Fprintf(&b, "      parameter %s   data flow %s -> %s\n", f.Param, f.DOMSource, f.DOMSink)
 	} else {
-		fmt.Fprintf(&b, "      参数 %s   上下文 %s\n", f.Param, contextLabel(f.Context))
+		fmt.Fprintf(&b, "      parameter %s   context %s\n", f.Param, contextLabel(f.Context))
 	}
 	if f.Kept != "" {
-		fmt.Fprintf(&b, "      存活字符 %s\n", f.Kept)
+		fmt.Fprintf(&b, "      surviving characters %s\n", f.Kept)
 	}
 	if len(f.Suggested) > 0 {
-		fmt.Fprintf(&b, "      建议 %s\n", truncate(f.Suggested[0], 100))
+		fmt.Fprintf(&b, "      suggestion %s\n", truncate(f.Suggested[0], 100))
 	}
 	if f.Payload != "" {
-		fmt.Fprintf(&b, "      已验证 %s\n", truncate(f.Payload, 100))
+		fmt.Fprintf(&b, "      verified payload %s\n", truncate(f.Payload, 100))
 	}
 	return b.String()
 }

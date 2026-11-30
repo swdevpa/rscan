@@ -117,7 +117,7 @@ func (s *Scanner) scanReconChan(ctx context.Context, in <-chan *model.InjectionP
 
 			if s.Progress != nil {
 				s.Progress(Event{
-					Stage: "侦察", Done: n, Total: total,
+					Stage: "recon", Done: n, Total: total,
 					Method: p.Base.Method, URL: shortURL(p.Base.URL),
 					Param: p.Label(), Result: describeRecon(res),
 				})
@@ -132,15 +132,15 @@ func describeRecon(r reconResult) string {
 	case r.rateLimited:
 		return resultRateLimited
 	case r.blocked:
-		return "被防护拦截"
+		return "blocked by WAF"
 	case r.reflected == 0:
-		return "无回显"
+		return "no reflection"
 	case r.feasible:
-		return fmt.Sprintf("可注入 (回显 %d 处)", r.reflected)
+		return fmt.Sprintf("injectable (reflections: %d)", r.reflected)
 	case r.partial:
-		return fmt.Sprintf("有回显, 探针未完整回显 (%d 处)", r.reflected)
+		return fmt.Sprintf("reflected, probe not fully reflected (reflections: %d)", r.reflected)
 	default:
-		return fmt.Sprintf("有回显但已正确转义 (%d 处)", r.reflected)
+		return fmt.Sprintf("reflected but encoded (reflections: %d)", r.reflected)
 	}
 }
 
@@ -170,7 +170,7 @@ func (s *Scanner) probePoint(ctx context.Context, p *model.InjectionPoint) recon
 		s.noteInconclusive(p.Base.URL)
 	default:
 		// 已经得出"可注入"的点照旧是发现; 只交代一声, 它的某一步补问被限速了, 结论按已得到的信息给出。
-		s.Verbose("  [限速] %s %s 的探测收到过限速响应, 但已得出可注入, 结论照旧", p.Base.Method, shortURL(effectiveURL(p.Base)))
+		s.Verbose("  [rate limited] probing %s %s got a rate-limited response, but it was already found injectable; result unchanged", p.Base.Method, shortURL(effectiveURL(p.Base)))
 	}
 	return out
 }
@@ -266,9 +266,9 @@ func (s *Scanner) probePointCore(ctx context.Context, p *model.InjectionPoint, r
 		// 走 Verbose 通道, 不打扰正常输出。
 		blocked := ""
 		if bs := cand.BlockedSeqs(); len(bs) > 0 {
-			blocked = "  拦截序列: " + strings.Join(bs, ", ")
+			blocked = "  blocked sequences: " + strings.Join(bs, ", ")
 		}
-		s.Verbose("  [未打通] %s %s  上下文=%s  存活=%q  过滤: %s%s",
+		s.Verbose("  [not exploitable] %s %s  context=%s  surviving=%q  filtered: %s%s",
 			p.Base.Method, shortURL(effectiveURL(p.Base)), cand.Context,
 			cand.KeptString(), cand.FilteredString(), blocked)
 	}
@@ -394,7 +394,7 @@ func (s *Scanner) recordRecon(p *model.InjectionPoint, req *model.Request, sv *d
 		Remediation: remediationFor(sv.Context),
 	}
 	if !direct {
-		f.Remediation += " 注意: 直白写法所需的字符已被过滤, 但用编码变形仍可绕过, 过滤并不彻底。"
+		f.Remediation += " Note: the characters needed for the plain payload are filtered, but an encoded variant still gets through, so the filtering is incomplete."
 	}
 
 	// 这里不再打日志: 进度行已经逐条报告了结果, 再打一遍只会把终端刷爆,

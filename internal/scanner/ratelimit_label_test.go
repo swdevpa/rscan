@@ -22,7 +22,7 @@ import (
 )
 
 // rlLabelOf 是限速探测在进度里应有的结论文字。
-const rlLabelOf = "无法判断 (被限速)"
+const rlLabelOf = "inconclusive (rate limited)"
 
 type rlHarness struct {
 	sc      *Scanner
@@ -164,28 +164,28 @@ func TestNonLimitedProbesKeepTheirOldLabels(t *testing.T) {
 		resp func(http.ResponseWriter, *http.Request)
 		want string
 	}{
-		{"200 不回显", rlResp200NoEcho, "无回显"},
+		{"200 不回显", rlResp200NoEcho, "no reflection"},
 		{"200 带 Retry-After 头也不算限速", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Retry-After", "30")
 			rlResp200NoEcho(w, r)
-		}, "无回显"},
+		}, "no reflection"},
 		{"503 没有 Retry-After 是普通故障", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html")
 			w.WriteHeader(503)
 			fmt.Fprint(w, "<html><head><title>503</title></head><body>"+long+"</body></html>")
-		}, "无回显"},
+		}, "no reflection"},
 		{"404 不回显", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html")
 			w.WriteHeader(404)
 			fmt.Fprint(w, "<html><head><title>nf</title></head><body>"+long+"</body></html>")
-		}, "无回显"},
+		}, "no reflection"},
 		{"200 转义后回显", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html")
 			q := strings.NewReplacer("<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;", "`", "&#96;", "(", "&#40;", ")", "&#41;",
 				"{", "&#123;", "}", "&#125;", "/", "&#47;", "\\", "&#92;", "=", "&#61;", ";", "&#59;", ":", "&#58;", "&", "&amp;",
 				"$", "&#36;", "*", "&#42;", "+", "&#43;", "-", "&#45;", ",", "&#44;", " ", "&#32;").Replace(r.URL.Query().Get("q"))
 			fmt.Fprint(w, "<html><head><title>ok</title></head><body><div>"+q+"</div></body></html>")
-		}, "有回显但已正确转义"},
+		}, "reflected but encoded"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -223,7 +223,7 @@ func TestRateLimitDoesNotChangeFindings(t *testing.T) {
 	var inj, lim int
 	for _, r := range res {
 		switch {
-		case strings.HasPrefix(r, "可注入"):
+		case strings.HasPrefix(r, "injectable"):
 			inj++
 		case r == rlLabelOf:
 			lim++
@@ -243,7 +243,7 @@ func TestRateLimitDoesNotChangeFindings(t *testing.T) {
 		fmt.Fprint(w, "<html><head><title>429</title></head><body><div>"+r.URL.Query().Get("q")+"</div>"+strings.Repeat(rlPad, 25)+"</body></html>")
 	})
 	h2.recon(t, h2.point("/echo429", "q"))
-	if got := h2.Results(); len(got) != 1 || !strings.HasPrefix(got[0], "可注入") {
+	if got := h2.Results(); len(got) != 1 || !strings.HasPrefix(got[0], "injectable") {
 		t.Errorf("限速页上已经得出可注入的点照旧报: %q", got)
 	}
 	if n := len(h2.sc.Findings()); n != 1 {
@@ -268,7 +268,7 @@ func TestBlockGuardStillTripsOnShort429(t *testing.T) {
 		switch r {
 		case rlLabelOf:
 			lim++
-		case "被防护拦截":
+		case "blocked by WAF":
 			blocked++
 		}
 	}

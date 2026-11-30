@@ -101,8 +101,8 @@ func TestFormatSize(t *testing.T) {
 		in   int64
 		want string
 	}{
-		{0, "不限"},
-		{-1, "不限"},
+		{0, "unlimited"},
+		{-1, "unlimited"},
 		{8 << 30, "8 GiB"},
 		{512 << 20, "512 MiB"},
 		{512, "512 B"},

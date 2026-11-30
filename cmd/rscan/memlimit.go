@@ -61,7 +61,7 @@ func setMemLimit(n int64) int64 {
 func parseSize(s string) (int64, error) {
 	up := strings.ToUpper(strings.TrimSpace(s))
 	if up == "" {
-		return 0, fmt.Errorf("不能为空")
+		return 0, fmt.Errorf("must not be empty")
 	}
 	up = strings.TrimSuffix(up, "IB")
 	up = strings.TrimSuffix(up, "B")
@@ -78,10 +78,10 @@ func parseSize(s string) (int64, error) {
 	}
 	n, err := strconv.ParseFloat(strings.TrimSpace(up), 64)
 	if err != nil {
-		return 0, fmt.Errorf("看不懂的大小写法, 可用 8GiB / 512m / 0")
+		return 0, fmt.Errorf("unrecognized size, use e.g. 8GiB / 512m / 0")
 	}
 	if n < 0 {
-		return 0, fmt.Errorf("不能为负数")
+		return 0, fmt.Errorf("must not be negative")
 	}
 	return int64(n * float64(mult)), nil
 }
@@ -90,7 +90,7 @@ func parseSize(s string) (int64, error) {
 func formatSize(n int64) string {
 	switch {
 	case n <= 0:
-		return "不限"
+		return "unlimited"
 	case n >= 1<<30:
 		return fmt.Sprintf("%g GiB", float64(n)/(1<<30))
 	case n >= 1<<20:
@@ -129,9 +129,9 @@ func watchMemLimit(limit int64) {
 			}
 			last = time.Now()
 			fmt.Fprintf(os.Stderr,
-				"\n提示: 内存占用 %s 已接近上限 %s。\n"+
-					"      扫描不会出错也不会漏报, 但 GC 会更频繁, 速度可能下降。\n"+
-					"      若这个目标确实需要更多内存, 用 --mem-limit 调高, 例如 --mem-limit 16GiB。\n\n",
+				"\nHint: memory use %s is close to the limit %s.\n"+
+					"      The scan will not fail or miss findings, but GC runs more often and the scan may slow down.\n"+
+					"      If this target really needs more memory, raise it with --mem-limit, e.g. --mem-limit 16GiB.\n\n",
 				formatSize(used), formatSize(limit))
 		}
 	}()

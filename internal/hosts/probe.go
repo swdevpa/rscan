@@ -97,7 +97,7 @@ func (p *Prober) Probe(ctx context.Context, names []string) []Host {
 			n := done
 			mu.Unlock()
 			if n%25 == 0 {
-				p.Log("  已探测 %d/%d", n, len(names))
+				p.Log("  probed %d/%d", n, len(names))
 			}
 		}(i, name)
 	}
@@ -133,7 +133,7 @@ func (p *Prober) probeOne(ctx context.Context, client *http.Client, name string)
 
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, name)
 	if err != nil || len(ips) == 0 {
-		h.Reason = "域名无法解析"
+		h.Reason = "domain does not resolve"
 		return h
 	}
 	h.IP = ips[0].IP.String()
@@ -141,7 +141,7 @@ func (p *Prober) probeOne(ctx context.Context, client *http.Client, name string)
 	if h.Private && !p.AllowPrivate {
 		// 内网地址从外部网络够不着。扫描器在公网侧跑时, 对它发请求
 		// 只会一路超时, 白白消耗时间。
-		h.Reason = fmt.Sprintf("解析到内网地址 %s", h.IP)
+		h.Reason = fmt.Sprintf("resolves to private address %s", h.IP)
 		return h
 	}
 
@@ -161,7 +161,7 @@ func (p *Prober) probeOne(ctx context.Context, client *http.Client, name string)
 		h.Reason = ""
 		if block.LooksHTTP(st, body) {
 			h.Blocked = true
-			h.Reason = "被防护设备拦截"
+			h.Reason = "blocked by WAF"
 		}
 		h.Fingerprint = fingerprint(st, title, server, size)
 		return h
@@ -267,13 +267,13 @@ func shortErr(err error) string {
 	s := err.Error()
 	switch {
 	case strings.Contains(s, "timeout"), strings.Contains(s, "deadline"):
-		return "连接超时"
+		return "connection timed out"
 	case strings.Contains(s, "refused"):
-		return "连接被拒绝"
+		return "connection refused"
 	case strings.Contains(s, "no such host"):
-		return "域名无法解析"
+		return "domain does not resolve"
 	case strings.Contains(s, "certificate"):
-		return "证书错误"
+		return "certificate error"
 	}
 	if len(s) > 60 {
 		s = s[:60]

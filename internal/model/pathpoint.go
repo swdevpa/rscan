@@ -82,13 +82,13 @@ func (p *InjectionPoint) Label() string {
 		return p.Name
 	}
 	if p.Name == PathAppendName {
-		return "路径末尾追加段"
+		return "appended path segment"
 	}
 	i := strings.TrimPrefix(p.Name, PathSegPrefix)
 	if p.Original != "" {
-		return "路径第 " + i + " 段 (原值 " + p.Original + ")"
+		return "path segment " + i + " (was " + p.Original + ")"
 	}
-	return "路径第 " + i + " 段"
+	return "path segment " + i
 }
 
 // SplitPathSegments 把 URL 路径切成段。

@@ -593,7 +593,7 @@ func (c *Crawler) deepMine(ctx context.Context, scriptURL, js string, depth int)
 					c.noteDeepBytes(len(resp.Body))
 					if !resp.Blocked && resp.Status < 400 && len(resp.Body) <= maxSourceMapBytes {
 						if _, content := MineSourceMap(resp.Body); content != "" {
-							c.Log("source map 还原 %s (%d 字节原始源码)", shortenURL(abs), len(content))
+							c.Log("source map restored %s (%d bytes of original source)", shortenURL(abs), len(content))
 							paramLists = append(paramLists, MineParamNames(content))
 							out.Paths = append(out.Paths, MinePaths(content)...)
 							out.Paths = append(out.Paths, MineRoutes(content)...)

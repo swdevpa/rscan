@@ -46,49 +46,49 @@ var gadgets = []Gadget{
 		Sinks:   []string{"jQuery.html", "jQuery.append", "jQuery.prepend", "jQuery.before", "jQuery.after", "jQuery.replaceWith", "jQuery.wrap", "jQuery.parseHTML"},
 		ID:      "CVE-2020-11022 / CVE-2020-11023",
 		Payload: "<style><style /><img src=x onerror=alert(1)>",
-		Why: "3.5.0 之前的 htmlPrefilter 会把自闭合写法改写成成对标签, " +
-			"改写发生在净化之后。于是一段已经被净化器判为安全的 HTML, " +
-			"在交给 jQuery 的这几个方法时会被重新拼成可执行的形态。" +
-			"关键点在于: 站点做了净化也挡不住, 常规的字符存活检查更看不出来。",
+		Why: "Before 3.5.0, htmlPrefilter rewrites self-closing tags into tag pairs, " +
+			"and the rewrite happens after sanitizing. So HTML that a sanitizer already judged safe " +
+			"is turned back into an executable form when passed to these jQuery methods. " +
+			"The key point: sanitizing on the site does not stop it, and the usual surviving-character check does not see it.",
 	},
 	{
 		Lib: "jQuery", Below: "3.0.0",
 		Sinks:   nil,
-		Payload: "$(location.hash) 形式: #<img src=x onerror=alert(1)>",
-		Why: "3.0 之前, 传给 $() 的字符串只要以 < 开头 (前面允许有空白), " +
-			"就会被当成 HTML 创建成元素而不是当选择器。" +
-			"把 location.hash 之类直接喂给 $() 的写法因此可以直接注入。",
+		Payload: "$(location.hash) form: #<img src=x onerror=alert(1)>",
+		Why: "Before 3.0, any string passed to $() that starts with < (leading whitespace allowed) " +
+			"is parsed as HTML and creates elements instead of being used as a selector. " +
+			"Code that passes location.hash or similar straight to $() is therefore directly injectable.",
 	},
 	{
 		Lib: "AngularJS", Below: "1.6.0",
 		Sinks:   nil,
 		Payload: "{{constructor.constructor('alert(1)')()}}",
-		Why: "1.6 之前的表达式沙箱可以逃逸。页面上任何会把用户输入当表达式求值的位置 " +
-			"(插值、ng-bind 之类) 都能直接执行代码。1.6 之后沙箱被移除, " +
-			"官方明确表示它本来就不该被当成安全边界。",
+		Why: "Before 1.6 the expression sandbox can be escaped. Any place on the page that evaluates user input as an expression " +
+			"(interpolation, ng-bind and similar) can execute code directly. In 1.6 the sandbox was removed, " +
+			"and the project stated it was never meant to be a security boundary.",
 	},
 	{
 		Lib: "Handlebars", Below: "4.6.0",
 		Sinks:   nil,
 		ID:      "CVE-2019-20920",
-		Payload: "模板里的 {{#with}} 配合原型属性访问",
-		Why:     "模板编译存在原型链访问问题, 可控模板会变成任意代码执行。",
+		Payload: "{{#with}} in the template combined with prototype property access",
+		Why:     "Template compilation allows prototype chain access, so a controllable template leads to arbitrary code execution.",
 	},
 	{
 		Lib: "Underscore", Below: "1.13.7",
 		Sinks:          nil,
 		NeedsPollution: true,
-		ID:             "同 lodash CVE-2021-23337 的同型构造",
+		ID:             "same construction as lodash CVE-2021-23337",
 		Payload:        "#__proto__[variable]={a=alert(document.domain)}",
-		Why: "_.template 里 settings = _.defaults({}, settings, _.templateSettings), " +
-			"而 templateSettings 里没有 variable 这个键, 调用方通常也不传 —— " +
-			"于是 settings.variable 会沿原型链读到被污染的值, 并且原样进了 " +
-			"new Function(settings.variable || 'obj', '_', source) 的参数列表。" +
-			"常规的 ){...}// 载荷会被 V8 以 Arg string terminates parameters early 挡下, " +
-			"改用解构默认值 {a=payload} 就绕过去了: 参数列表合法, 而调用时传进来的对象" +
-			"没有 a 这个属性, 默认值照样求值。" +
-			"要紧的是它在函数体之前求值 —— 模板因为缺数据报错也不影响载荷已经跑完。" +
-			"实测 uniform.post.ch: 一个 URL 片段即可任意执行 JS 并读到 334 字符的 cookie。",
+		Why: "In _.template, settings = _.defaults({}, settings, _.templateSettings), " +
+			"and templateSettings has no variable key, which callers usually do not pass either - " +
+			"so settings.variable reads the polluted value through the prototype chain and goes unchanged into " +
+			"the parameter list of new Function(settings.variable || 'obj', '_', source). " +
+			"The usual ){...}// payload is rejected by V8 with Arg string terminates parameters early, " +
+			"but a destructuring default {a=payload} gets around it: the parameter list is valid, and the object passed at call time " +
+			"has no a property, so the default is evaluated. " +
+			"What matters is that it runs before the function body - even if the template then fails on missing data, the payload has already run. " +
+			"Tested on uniform.post.ch: a single URL fragment ran arbitrary JS and read a 334-character cookie.",
 	},
 	{
 		Lib: "Lodash", Below: "4.17.21",
@@ -96,15 +96,15 @@ var gadgets = []Gadget{
 		NeedsPollution: true,
 		ID:             "CVE-2021-23337",
 		Payload:        "#__proto__[variable]={a=alert(document.domain)}",
-		Why: "_.template 的 options.variable 未做校验就拼进 new Function 的参数列表, " +
-			"原型被污染时等同于任意代码执行。构造同 Underscore 那条。",
+		Why: "_.template puts options.variable into the new Function parameter list without validation, " +
+			"so with a polluted prototype this is arbitrary code execution. Same construction as the Underscore entry.",
 	},
 	{
 		Lib: "DOMPurify", Below: "2.0.17",
 		Sinks:   nil,
-		Payload: "依版本而定, 需要针对具体小版本找对应的 mXSS 构造",
-		Why: "这个版本区间内存在多个已修复的净化绕过。站点用它来防 XSS, " +
-			"版本落后就等于防线有缺口 —— 值得单独去查该版本的公开绕过。",
+		Payload: "depends on the version; find the mXSS construction for the exact minor version",
+		Why: "This version range has several sanitizer bypasses that were fixed later. If the site relies on it against XSS, " +
+			"an outdated version is a gap in that defense - worth checking the public bypasses for this version.",
 	},
 }
 
