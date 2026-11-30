@@ -42,7 +42,7 @@ func (s *Scanner) ScanMultiParam(ctx context.Context, points []*model.InjectionP
 	if len(groups) == 0 {
 		return
 	}
-	s.Log("正在检测多参数组合注入, 共 %d 个端点...", len(groups))
+	s.Log("Checking multi-parameter combined injection on %d endpoints...", len(groups))
 
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, s.cfg.Concurrency)
@@ -67,12 +67,12 @@ func (s *Scanner) ScanMultiParam(ctx context.Context, points []*model.InjectionP
 			mu.Unlock()
 
 			if s.Progress != nil {
-				result := "两处回显拼不到一起"
+				result := "not adjacent"
 				if found {
-					result = "发现组合注入点"
+					result = "combinable injection point"
 				}
 				s.Progress(Event{
-					Stage: "组合", Done: n, Total: len(groups),
+					Stage: "combo", Done: n, Total: len(groups),
 					Method: g[0].Base.Method, URL: shortURL(g[0].Base.URL),
 					Param: comboNames(g), Result: result,
 				})
@@ -261,7 +261,7 @@ func (s *Scanner) recordCombo(req *model.Request, a, b comboHit, gap string, uni
 
 	evidence := sv.Snippet
 	if gap != "" {
-		evidence += "   两处回显之间夹着: " + gap
+		evidence += "   between the two reflections: " + gap
 	}
 
 	f := &model.Finding{
@@ -271,17 +271,17 @@ func (s *Scanner) recordCombo(req *model.Request, a, b comboHit, gap string, uni
 		URL:        effectiveURL(req),
 		Method:     req.Method,
 		Location:   a.point.Location,
-		Param:      a.point.Name + " + " + b.point.Name + " (需组合)",
+		Param:      a.point.Name + " + " + b.point.Name + " (combined)",
 		Context:    sv.Context,
 		Evidence:   evidence,
-		Kept: fmt.Sprintf("%s 留下 %s; %s 留下 %s",
+		Kept: fmt.Sprintf("%s keeps %s; %s keeps %s",
 			a.point.Name, a.info.sv.KeptString(), b.point.Name, b.info.sv.KeptString()),
 		Reflections: 2,
 		Suggested:   split,
 		ProbeURL:    effectiveURL(req),
 		CURL:        httpx.CURL(req, s.cfg),
 		Remediation: remediationFor(sv.Context) +
-			" 这两个参数单独看都像是被过滤住了, 但它们的回显位置紧挨着, 载荷可以拆成两半分别送入、在页面上拼合, 所以必须两个一起修。",
+			" Each of these parameters looks filtered on its own, but their reflections are adjacent: a payload can be split in two halves, sent through both and joined on the page. Fix both.",
 	}
 	s.record(f)
 }
@@ -294,11 +294,11 @@ func splitSuggestions(cands []string, a, b *detect.Survival, nameA, nameB string
 	var out []string
 	for _, c := range cands {
 		if i := splitPoint(c, a, b); i > 0 {
-			out = append(out, fmt.Sprintf("%s=%s   且   %s=%s", nameA, c[:i], nameB, c[i:]))
+			out = append(out, fmt.Sprintf("%s=%s   and   %s=%s", nameA, c[:i], nameB, c[i:]))
 		}
 	}
 	if len(out) == 0 && len(cands) > 0 {
-		out = append(out, "参考载荷 "+cands[0]+" (需自行按两处各自存活的字符拆分)")
+		out = append(out, "reference payload "+cands[0]+" (split it yourself by the surviving characters of each parameter)")
 	}
 	return out
 }

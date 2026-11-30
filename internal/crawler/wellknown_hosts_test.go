@@ -535,7 +535,7 @@ func TestDiscoveredHostsReportProgress(t *testing.T) {
 			t.Errorf("主机 %s 读完之后没有进度日志:\n%s", s.origin(), joined)
 		}
 	}
-	if !strings.Contains(joined, "通配符主机: 读了 2 个主机") {
+	if !strings.Contains(joined, "wildcard hosts: read 2 hosts") {
 		t.Errorf("结尾应有汇总行:\n%s", joined)
 	}
 }

@@ -35,7 +35,7 @@ func TestSampledReportsFailureWhenEveryPageFails(t *testing.T) {
 	if len(out) != 0 {
 		t.Errorf("失败时不该返回数据, 实际 %d 条", len(out))
 	}
-	if !strings.Contains(err.Error(), "全部失败") {
+	if !strings.Contains(err.Error(), "sampled pages failed") {
 		t.Errorf("报错信息要说清是取页全败, 实际: %v", err)
 	}
 }

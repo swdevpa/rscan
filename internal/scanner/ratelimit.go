@@ -21,7 +21,7 @@ import (
 //   - 本来会成为发现的探测照旧成为发现。
 
 // resultRateLimited 是进度里这类探测的结论文字 (界面的英文映射表里有同一句, 改动要同步)。
-const resultRateLimited = "无法判断 (被限速)"
+const resultRateLimited = "inconclusive (rate limited)"
 
 // rlMark 记着一个注入点的探测过程中有没有收到过限速响应。
 //

@@ -19,7 +19,7 @@ import (
 
 // 这组测试钉住复审对账目功能证明的缺口 (端到端):
 //   - 沉默的干净结论: 入口带查询串 302 到站外 (页面 1 / 端点 1)、一批页面全是跳去站外的存根 (页面 >= 2);
-//   - 说错原因: 入口地址超过 120 字节丢了落点, 被中断 / 预算截断的扫描被说成"纯接口主机",
+//   - 说错原因: 入口地址超过 120 字节丢了落点, 被中断 / 预算截断的扫描被说成"API-only host",
 //     站外种子盖过真实的连接失败;
 //   - 兄弟主机提示不能把共享托管后缀 (github.io 一类) 下互不相干的租户当成兄弟。
 
@@ -45,12 +45,12 @@ func TestEntryWithQueryRedirectingOffsiteIsNotACleanVerdict(t *testing.T) {
 		t.Error("入口带查询串、302 到站外的扫描不能得到可信的干净结论")
 	}
 	w := rep.Warning()
-	for _, want := range []string{"127.0.0.2", "302", "超出作用域", "--scope", "没有真正进入站点"} {
+	for _, want := range []string{"127.0.0.2", "302", "out of scope", "--scope", "never really got into the site"} {
 		if !strings.Contains(w, want) {
 			t.Errorf("警告里应当点名 %q:\n%s", want, w)
 		}
 	}
-	if got := lastLine(rep); strings.Contains(got, "未发现") || !strings.Contains(got, "没有得到有效结果") {
+	if got := lastLine(rep); strings.Contains(got, "no vulnerabilities found") || !strings.Contains(got, "No usable results") {
 		t.Errorf("文本报告的最后一句不对: %q", got)
 	}
 	// 账目随报告附带 (退化的扫描), 入口落点在里面。
@@ -80,10 +80,10 @@ func TestManySeedsAllRedirectingOffsiteIsNotACleanVerdict(t *testing.T) {
 		t.Error("每个页面都是站外存根的扫描不能得到可信的干净结论")
 	}
 	w := rep.Warning()
-	if !strings.Contains(w, "没有一个是站点的正常页面") || !strings.Contains(w, "127.0.0.2") || strings.Contains(w, "纯接口主机") {
+	if !strings.Contains(w, "is a normal page of the site") || !strings.Contains(w, "127.0.0.2") || strings.Contains(w, "API-only host") {
 		t.Errorf("警告不对:\n%s", w)
 	}
-	if got := lastLine(rep); strings.Contains(got, "未发现") {
+	if got := lastLine(rep); strings.Contains(got, "no vulnerabilities found") {
 		t.Errorf("文本报告不该写未发现: %q", got)
 	}
 	d := rep.Summary.Diagnostics
@@ -134,12 +134,12 @@ func TestNormalScanAndMixedStubsStayTrustworthy(t *testing.T) {
 	}
 }
 
-// 入口地址超过 120 字节: 警告仍然点名跳转的主机 (以前落点丢了, 退回"纯接口主机"的泛泛说法)。
+// 入口地址超过 120 字节: 警告仍然点名跳转的主机 (以前落点丢了, 退回"API-only host"的泛泛说法)。
 func TestLongEntryURLStillNamesTheRedirect(t *testing.T) {
 	srv := ssoStub(t)
 	res, _ := diagRun(t, srv.URL+"/"+strings.Repeat("a", 150), nil, Options{})
 	w := res.Report.Warning()
-	if !strings.Contains(w, "127.0.0.2") || strings.Contains(w, "纯接口主机") {
+	if !strings.Contains(w, "127.0.0.2") || strings.Contains(w, "API-only host") {
 		t.Errorf("长入口地址的警告应当点名跳转主机:\n%s", w)
 	}
 }
@@ -202,7 +202,7 @@ func TestInterruptedAfterEntryPageIsNotCalledAPIHost(t *testing.T) {
 		t.Fatalf("前提不成立: 应当有 20 个地址排在队列里: %+v", res.Diagnostics)
 	}
 	w := res.Report.Warning()
-	if !strings.Contains(w, "中断") || !strings.Contains(w, "20 个") || strings.Contains(w, "纯接口主机") || strings.Contains(w, "加大深度没有用") {
+	if !strings.Contains(w, "interrupted") || !strings.Contains(w, "20 discovered URLs") || strings.Contains(w, "API-only host") || strings.Contains(w, "Raising the depth will not help") {
 		t.Errorf("被中断的扫描应当说中断:\n%s", w)
 	}
 	if res.Report.Trustworthy() {
@@ -219,7 +219,7 @@ func TestBudgetCutAtEntryPageIsNotCalledAPIHost(t *testing.T) {
 		t.Fatalf("前提不成立: pages=%d endpoints=%d coverage=%+v", s.Pages, s.Endpoints, s.Coverage)
 	}
 	w := res.Report.Warning()
-	if !strings.Contains(w, "请求预算") || !strings.Contains(w, "--max-requests") || strings.Contains(w, "纯接口主机") {
+	if !strings.Contains(w, "request budget") || !strings.Contains(w, "--max-requests") || strings.Contains(w, "API-only host") {
 		t.Errorf("预算用尽的扫描应当说预算:\n%s", w)
 	}
 }
@@ -233,7 +233,7 @@ func TestRefusedConnectionNotShadowedBySkippedSeeds(t *testing.T) {
 		c.SeedURLs = []string{"http://elsewhere.example/a", "http://elsewhere.example/b"}
 	}, Options{})
 	w := res.Report.Warning()
-	if !strings.Contains(w, "连接被拒绝") || strings.Contains(w, "一个请求都没发") {
+	if !strings.Contains(w, "connection refused") || strings.Contains(w, "not a single request was sent") {
 		t.Errorf("应当说连接被拒绝:\n%s", w)
 	}
 }
@@ -288,10 +288,10 @@ func TestReportLedgerSaysWhenFoldTableIsFull(t *testing.T) {
 		return sink.joined()
 	}
 	full := say(77)
-	if !strings.Contains(full, "形状表已满") || !strings.Contains(full, "另有 77 个折叠没能归类") || !strings.Contains(full, "9000 个地址") {
+	if !strings.Contains(full, "shape table is full") || !strings.Contains(full, "77 more folds could not be grouped") || !strings.Contains(full, "9000 URLs") {
 		t.Errorf("形状表满时应当如实交代:\n%s", full)
 	}
-	if plain := say(0); strings.Contains(plain, "形状表已满") || !strings.Contains(plain, "9000 个地址") {
+	if plain := say(0); strings.Contains(plain, "shape table is full") || !strings.Contains(plain, "9000 URLs") {
 		t.Errorf("没满时不该多说:\n%s", plain)
 	}
 }

@@ -104,14 +104,14 @@ func (s *Scanner) ScanBlind(ctx context.Context, points []*model.InjectionPoint,
 			mu.Unlock()
 
 			if s.Progress != nil {
-				result := "已投放 " + id
+				result := "planted " + id
 				if len(planted) == 0 {
-					result = "投放失败"
+					result = "plant failed"
 				} else if limited {
-					result += " (目标限速, 可能未送达)"
+					result += " (target rate limited, may not have arrived)"
 				}
 				s.Progress(Event{
-					Stage: "盲打", Done: n, Total: total,
+					Stage: "blind", Done: n, Total: total,
 					Method: p.Base.Method, URL: shortURL(p.Base.URL),
 					Param: p.Name, Result: result,
 				})
@@ -128,10 +128,10 @@ func BlindTable(plants []BlindPlant, callback string) string {
 		return ""
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "盲打投放记录 (回调地址 %s)\n", callback)
-	fmt.Fprintf(&b, "收到回调时, 按路径里的 ID 反查下表即可定位注入点。\n\n")
+	fmt.Fprintf(&b, "Blind XSS plants (callback URL %s)\n", callback)
+	fmt.Fprintf(&b, "When a callback arrives, look up the ID from its path in this table to find the injection point.\n\n")
 	for _, p := range plants {
-		fmt.Fprintf(&b, "  %s  %s %s  参数 %s (%s)\n",
+		fmt.Fprintf(&b, "  %s  %s %s  parameter %s (%s)\n",
 			p.ID, p.Method, p.URL, p.Param, p.Location)
 	}
 	return b.String()

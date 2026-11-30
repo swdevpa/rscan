@@ -18,12 +18,12 @@ func TestSourceNoteMatchesItsSource(t *testing.T) {
 		mustNot string
 		must    string
 	}{
-		{slotCookie, "URL 片段", "前提条件"},
-		{slotStorage, "URL 片段", "前提条件"},
-		{slotWindowName, "URL 片段", "直接可控"},
-		{slotReferrer, "URL 片段", "直接可控"},
-		{slotPostMessage, "URL 片段", "不校验消息来源"},
-		{slotFragmentWhole, "前提条件", "URL 片段"},
+		{slotCookie, "URL fragment", "Precondition"},
+		{slotStorage, "URL fragment", "Precondition"},
+		{slotWindowName, "URL fragment", "controls this source directly"},
+		{slotReferrer, "URL fragment", "controls this source directly"},
+		{slotPostMessage, "URL fragment", "does not check the message origin"},
+		{slotFragmentWhole, "Precondition", "URL fragment"},
 	}
 	for _, c := range cases {
 		got := sourceNote(slot{kind: c.kind})
@@ -90,7 +90,7 @@ func TestNonExecutingDOMSinksAreLowSeverity(t *testing.T) {
 			}
 		}
 		rem := domRemediation(sink)
-		if !strings.Contains(rem, "不是 XSS") {
+		if !strings.Contains(rem, "not XSS") {
 			t.Errorf("%s 的修复建议没说清它不是 XSS —— 按 XSS 写会让人提报告被驳回: %s", sink, rem)
 		}
 	}

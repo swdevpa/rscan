@@ -31,8 +31,12 @@ provides these screenshots:
 - **Tests run on macOS.** Thirteen crawler tests need one loopback address
   per test site (`127.0.0.0/8`). macOS only configures `127.0.0.1`; those
   tests are skipped there instead of failing.
-- **The CLI output and reports are still Chinese.** Only this README and the
-  code added by the fork are in English.
+- **English output.** CLI messages, flag help, progress lines, end-of-scan
+  notes and all reports are English. The web UI starts in English; its
+  language switch still offers Chinese for the interface itself. Chinese is
+  left only where it is detection data matched against target pages (WAF
+  block-page markers, words for delete and logout buttons, login markers)
+  and in code comments.
 
 ---
 
@@ -616,13 +620,13 @@ watching a scan run or going back through earlier ones:
 It prints an address with a credential and opens it in the default browser:
 
 ```
-rscan 界面已启动
+rscan UI started
 
   http://127.0.0.1:7317/?token=ccc48ecde71da9487dc4425f739894e1
 
-数据目录: /home/you/.config/rscan
-内存上限: 8 GiB (--mem-limit 可调)
-按 Ctrl+C 结束。
+Data directory: /home/you/.config/rscan
+Memory limit: 8 GiB (change with --mem-limit)
+Press Ctrl+C to stop.
 ```
 
 Three pages:
@@ -633,8 +637,10 @@ Three pages:
 | Running | Live statistics, per-line progress, each finding as it appears; can be stopped at any time |
 | History | All scan records, stored on this machine; each finding expands to its full evidence |
 
-The UI follows the system's light or dark setting and is available in Chinese
-and English. Scans always run on this machine and requests leave from your own
+The UI follows the system's light or dark setting. It starts in English; the
+switch in the sidebar changes the interface to Chinese.
+
+Scans always run on this machine and requests leave from your own
 IP. Bounty programs often ask you to register the source IP of scans, which a
 hosted scanner cannot offer.
 
@@ -673,30 +679,28 @@ endpoints from scripts  │                              (--confirm) payload + b
 forms and links         ┘
 ```
 
-While scanning, the terminal shows each URL and parameter being tested (the
-output is in Chinese; 无回显 means "not reflected", 可注入 means "injectable"):
+While scanning, the terminal shows each URL and parameter being tested
+(taken from a scan of the bundled test app):
 
 ```
-  [  17/  70] GET  target.example.com/in/imageReader.xhtml   id          无回显
-  [  18/  70] GET  target.example.com/in/imageReader.xhtml   ark         可注入 (回显 3 处)
-  [  19/  70] GET  target.example.com/in/imageReader.xhtml   highlight   可注入 (回显 1 处)
+  [   2/   ?] GET  127.0.0.1:18080/reflect/text     path segment 1 (was text)  no reflection
+  [   7/   ?] GET  127.0.0.1:18080/reflect/text     appended path segment      no reflection
+  [  15/   ?] GET  127.0.0.1:18080/reflect/text     q                          injectable (reflections: 1)
 ```
 
-Each result in the report looks like this. The fields are, in order:
-parameter and location, context, confidence ("injectable, no payload sent"),
-surviving characters, filtered characters, payloads suggested for manual
-verification (not sent by the scanner), and the probe URL:
+Each result in the report looks like this:
 
 ```
-参数: ark (query)   上下文: 脚本字符串   置信度: 可注入 (未打载荷)
-存活字符: <>"'`/(){};=:-+&$* ,
-被过滤:   \ -> (删除)
-建议手工验证 (扫描器并未发送):
-  </script><svg onload=alert(1)>
-  ";alert(1);//
-  "-alert(1)-"
-  "-import('data:application/javascript;base64,YWxlcnQoMSk=')-"
-探针地址: https://target.example.com/in/imageReader.xhtml?ark=gu3s6la%3C...
+9. [High / Reflected] http://127.0.0.1:18080/reflect/js?q=hello
+   parameter: q (query parameter)   context: JS string   confidence: injectable (no payload sent)
+   surviving characters: <>`/(){};=:-+&$* ,
+   filtered: " -> \", ' -> \', \ -> \\
+   Suggested for manual verification (not sent by the scanner):
+     </script><svg onload=alert(1)>
+   probe URL: http://127.0.0.1:18080/reflect/js?q=xn3pwxa%3Cxn3pwxb%3Exn3pwxc%22...
+   fix: Do not concatenate data into JS strings. Serialize it as JSON with HTML-safe
+        escaping, or put it in a data-* attribute that the script reads. Escaping quotes
+        alone is not enough: </script> can still close the script block early.
 ```
 
 ---
@@ -704,7 +708,16 @@ verification (not sent by the scanner), and the probe URL:
 ## Live output and files
 
 A finding is reported and written to a file the moment it is found, not at the
-end of the scan. Every parameter prints a progress line, so a finding is
+end of the scan. In the terminal it looks like this:
+
+```
+  >>> finding #1  [High / Reflected]
+      GET http://127.0.0.1:18080/reflect/attr?q=hello
+      parameter q   context double-quoted attribute
+      surviving characters <>"'`/\(){};=:-+&$* ,
+      suggestion "><svg onload=alert(1)>
+```
+ Every parameter prints a progress line, so a finding is
 printed as a separate multi-line block that stands out from them.
 
 Two files are written, by default in the current directory, named after the
@@ -898,7 +911,7 @@ what it has found into the report, and then exits.
 
 ## Command-line options
 
-Run `./rscan --help` for the authoritative list; the help text is in Chinese.
+Run `./rscan --help` for the authoritative list.
 
 ### Target and scope
 
@@ -1166,8 +1179,7 @@ first and the evasive one only after a block.
   the headless browser gets no proxy setting from rscan.
 - **Scope is host-based.** There is no allow-list for single paths; use
   `--include`, `--exclude` and `--url-file`.
-- **Output language.** CLI messages, reports and the live output files are in
-  Chinese; the web UI also has English.
+
 
 ---
 

@@ -739,7 +739,7 @@ func (c *Crawler) fetchOne(ctx context.Context, target string) []string {
 // rateLimitedNote 给被目标限速的页面抓取在进度文字后加一句交代 (其余情况为空串, 进度文字一字不变)。
 func rateLimitedNote(resp *httpx.Response) string {
 	if resp != nil && resp.RateLimited {
-		return " (目标在限速, 这页没取到真实内容)"
+		return " (target is rate limiting, got no real content for this page)"
 	}
 	return ""
 }
@@ -776,7 +776,7 @@ func (c *Crawler) fetchPage(ctx context.Context, target string) ([]string, strin
 	offsite := c.noteFetch(ctx, target, resp, err)
 	if err != nil {
 		spare = c.releaseSessionKey(target)
-		c.Log("抓取失败 %s: %v", target, err)
+		c.Log("crawl failed %s: %v", target, err)
 		return nil, spare
 	}
 	if resp.Blocked || resp.Status >= 400 {
@@ -789,9 +789,9 @@ func (c *Crawler) fetchPage(ctx context.Context, target string) ([]string, strin
 		// 拦截页里没有真实内容, 继续解析只会得到一堆噪声
 		if resp.RateLimited {
 			// 又短又没标题的 429 同时被判成了「被拦」: 行为照旧 (止损计数等都不变), 进度里如实写成限速。
-			c.report(target, fmt.Sprintf("目标在限速 (HTTP %d), 被拒", resp.Status))
+			c.report(target, fmt.Sprintf("rate limited by target (HTTP %d), rejected", resp.Status))
 		} else {
-			c.report(target, "被防护设备拦截")
+			c.report(target, "blocked by WAF")
 		}
 		return nil, spare
 	}
@@ -848,7 +848,7 @@ func (c *Crawler) fetchPage(ctx context.Context, target string) ([]string, strin
 		// 响应里写着下一页地址、关联资源地址、以及一整套只有后端知道的 URL。
 		// 请求已经发了, 只差读一下。
 		fromBody := c.mineNonHTML(base, resp)
-		c.report(target, fmt.Sprintf("状态 %d, 非 HTML, 读出 %d 条地址", resp.Status, len(fromBody))+rateLimitedNote(resp))
+		c.report(target, fmt.Sprintf("status %d, not HTML, %d URLs read", resp.Status, len(fromBody))+rateLimitedNote(resp))
 		return append(techPaths, fromBody...), spare
 	}
 
@@ -898,7 +898,7 @@ func (c *Crawler) fetchPage(ctx context.Context, target string) ([]string, strin
 	}
 	links := append(info.Links, mined.Paths...)
 	links = append(links, techPaths...)
-	c.report(target, fmt.Sprintf("状态 %d, %d 条链接, %d 个参数", resp.Status, len(links), len(mined.Params))+rateLimitedNote(resp))
+	c.report(target, fmt.Sprintf("status %d, %d links, %d params", resp.Status, len(links), len(mined.Params))+rateLimitedNote(resp))
 
 	// 把页面真正跑一遍。
 	//
@@ -924,7 +924,7 @@ func (c *Crawler) fetchPage(ctx context.Context, target string) ([]string, strin
 			xhr := c.absorbRequests(rr.Requests)
 			links = append(links, xhr...)
 			if len(rr.Links) > before || len(xhr) > 0 {
-				c.Log("渲染 %s: HTML %d 条链接, 渲染后 %d 条, 运行期请求 %d 个",
+				c.Log("render %s: %d links in HTML, %d after render, %d runtime requests",
 					shortenURL(target), before, len(rr.Links), len(rr.Requests))
 			}
 		}
@@ -1054,7 +1054,7 @@ func (c *Crawler) collect(found []string) []string {
 		c.pointsFromURL(l)
 	}
 	if skipped > 0 {
-		c.Log("跳过 %d 个破坏性链接", skipped)
+		c.Log("skipped %d destructive links", skipped)
 	}
 	return next
 }
@@ -1126,7 +1126,7 @@ func (c *Crawler) Run(ctx context.Context) error {
 	// 自己的抓取结果出来再读 (死主机不读, 第一个目标请求也不等它们), 见 crawlFirstLevel。
 	wellKnown := c.seedTargetWellKnown(ctx)
 	if len(wellKnown) > 0 {
-		c.Log("robots 与 sitemap 共提供 %d 个入口", len(wellKnown))
+		c.Log("robots and sitemap gave %d entry points", len(wellKnown))
 	}
 	c.trackDiscoveredOrigins()
 
@@ -1172,7 +1172,7 @@ func (c *Crawler) Run(ctx context.Context) error {
 	}
 	c.mu.Unlock()
 	if skipped > 0 {
-		c.Log("有 %d 个喂入的 URL 因超出作用域或指向破坏性操作被跳过", skipped)
+		c.Log("%d fed URLs skipped (out of scope or destructive)", skipped)
 	}
 
 	depth := 0
@@ -1195,7 +1195,7 @@ func (c *Crawler) Run(ctx context.Context) error {
 			// 队列空了, 归档可能还没回来: 交给下面的 crawlLateSeeds 去等。
 			break
 		}
-		c.Log("抓取第 %d 层, 本层 %d 个 URL", depth, len(frontier))
+		c.Log("crawl depth %d: %d URLs", depth, len(frontier))
 		frontier = c.crawlLevel(ctx, frontier)
 		depth++
 	}
@@ -1215,7 +1215,7 @@ func (c *Crawler) Run(ctx context.Context) error {
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.Log("抓取完成: %d 个页面, %d 个端点, %d 个注入点",
+	c.Log("crawl finished: %d pages, %d endpoints, %d injection points",
 		len(c.pages), len(c.seenSig), len(c.points))
 	return nil
 }
@@ -1305,7 +1305,7 @@ func (c *Crawler) crawlLateSeeds(ctx context.Context, depth int) {
 					break
 				}
 			}
-			c.Log("抓取后到种子第 %d 层, 本层 %d 个 URL", wave, len(frontier))
+			c.Log("crawl late seeds wave %d: %d URLs", wave, len(frontier))
 			frontier = c.crawlLevel(ctx, frontier)
 			depth++
 			if ctx.Err() != nil {

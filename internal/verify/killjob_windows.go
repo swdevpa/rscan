@@ -68,7 +68,7 @@ func (j *killJob) close() {
 	}
 }
 
-var errNoKillJob = errors.New("创建作业对象失败")
+var errNoKillJob = errors.New("create job object failed")
 
 // 整个进程共用一个作业: 多个扫描、多代浏览器都放进同一个。
 var procKillJob struct {

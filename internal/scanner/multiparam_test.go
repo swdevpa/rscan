@@ -76,7 +76,7 @@ func TestSplitSuggestionsFallsBackHonestly(t *testing.T) {
 	a := sv(model.CtxHTMLText, "(){};=")
 	b := sv(model.CtxHTMLText, "(){};=")
 	out := splitSuggestions([]string{"<svg onload=alert(1)>"}, a, b, "x", "y")
-	if len(out) != 1 || !strings.Contains(out[0], "需自行") {
+	if len(out) != 1 || !strings.Contains(out[0], "split it yourself") {
 		t.Errorf("拆不开时应当给出说明, 得到 %v", out)
 	}
 }

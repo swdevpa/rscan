@@ -25,10 +25,10 @@ import (
 )
 
 // ErrBudgetExhausted 表示全局请求预算已用尽。
-var ErrBudgetExhausted = errors.New("请求预算已用尽")
+var ErrBudgetExhausted = errors.New("request budget exhausted")
 
 // ErrOutOfScope 表示请求目标不在授权范围内。
-var ErrOutOfScope = errors.New("目标不在授权作用域内")
+var ErrOutOfScope = errors.New("target is out of the authorized scope")
 
 const maxBodyBytes = 8 << 20 // 单个响应最多读 8MB, 防止被大文件拖死
 
@@ -127,7 +127,7 @@ func New(cfg *config.Config) *Client {
 		Timeout:   cfg.Timeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 8 {
-				return errors.New("重定向层数过多")
+				return errors.New("too many redirects")
 			}
 			// 重定向目标同样要在作用域内, 防止被 302 带出授权范围
 			if !cfg.InScope(req.URL.String()) {
@@ -413,7 +413,7 @@ func buildBody(r *model.Request) ([]byte, string, error) {
 	case model.BodyRaw:
 		return r.RawBody, "application/octet-stream", nil
 	}
-	return nil, "", fmt.Errorf("未知的请求体类型: %s", r.BodyKind)
+	return nil, "", fmt.Errorf("unknown request body kind: %s", r.BodyKind)
 }
 
 // MergeQuery 把参数表合并进 URL 查询串, 覆盖同名参数。

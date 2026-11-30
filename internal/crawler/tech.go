@@ -74,9 +74,9 @@ func (c *Crawler) noteTech(base *url.URL, resp *httpx.Response) []string {
 		// 一次通配符扫描能刷出几十行一模一样的"识别到 WordPress"。
 		if announce[tech] {
 			if len(entries) == 0 {
-				c.Log("识别到 %s (%s)", tech, hits[tech])
+				c.Log("fingerprint: %s (%s)", tech, hits[tech])
 			} else {
-				c.Log("识别到 %s (%s), 追加该产品的 %d 个已知入口", tech, hits[tech], len(entries))
+				c.Log("fingerprint: %s (%s), adding %d known entry points for it", tech, hits[tech], len(entries))
 			}
 		}
 		for _, e := range entries {

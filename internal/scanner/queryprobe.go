@@ -132,10 +132,10 @@ func (s *Scanner) noteQueryProbeBlock(u string) {
 	host := hostOf(u)
 	if justOff, key := s.qp.note(host); justOff {
 		if key == queryProbeOverflowKey {
-			s.Log("已停用其余主机的查询串探测: 它们合计持续被拦。片段探测不受影响, 因为它不经过服务端。")
+			s.Log("Stopped query-string probing on the remaining hosts: together they keep getting blocked. Fragment probing is not affected because it does not reach the server.")
 			return
 		}
-		s.Log("已停用 %s 的查询串探测: 该主机防护持续拦截。片段探测不受影响, 因为它不经过服务端; 其它主机不受影响。", key)
+		s.Log("Stopped query-string probing on %s: the host's WAF keeps blocking it. Fragment probing is not affected because it does not reach the server; other hosts are not affected.", key)
 	}
 }
 

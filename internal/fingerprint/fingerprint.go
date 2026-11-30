@@ -44,38 +44,38 @@ var signatures = []Signature{
 	{
 		Tech:   "WSO2",
 		BodyRe: mustRe(`"fault"\s*:\s*\{\s*"code"|<am:fault|wso2carbon|WSO2 Carbon`),
-		Why:    "响应体是 WSO2 的标准 fault 结构",
+		Why:    "response body is the standard WSO2 fault structure",
 	},
-	{Tech: "WSO2", Header: "Server", HeaderRe: mustRe(`(?i)wso2`), Why: "Server 头声明 WSO2"},
+	{Tech: "WSO2", Header: "Server", HeaderRe: mustRe(`(?i)wso2`), Why: "Server header says WSO2"},
 
 	{
 		Tech:   "SpringBoot",
 		BodyRe: mustRe(`Whitelabel Error Page|"timestamp"\s*:\s*"[^"]+","status"\s*:\s*\d+,"error"`),
-		Why:    "响应体是 Spring Boot 的默认错误页或错误 JSON",
+		Why:    "response body is the Spring Boot default error page or error JSON",
 	},
-	{Tech: "Tomcat", Header: "Server", HeaderRe: mustRe(`(?i)apache-coyote|tomcat`), Why: "Server 头声明 Tomcat"},
-	{Tech: "Tomcat", BodyRe: mustRe(`Apache Tomcat/\d|<h3>Apache Tomcat`), Why: "错误页是 Tomcat 默认样式"},
+	{Tech: "Tomcat", Header: "Server", HeaderRe: mustRe(`(?i)apache-coyote|tomcat`), Why: "Server header says Tomcat"},
+	{Tech: "Tomcat", BodyRe: mustRe(`Apache Tomcat/\d|<h3>Apache Tomcat`), Why: "error page has the Tomcat default style"},
 
-	{Tech: "WordPress", BodyRe: mustRe(`/wp-content/|/wp-includes/|wp-json`), Why: "页面引用了 wp-content 或 wp-json"},
-	{Tech: "Drupal", Header: "X-Generator", HeaderRe: mustRe(`(?i)drupal`), Why: "X-Generator 头声明 Drupal"},
-	{Tech: "Drupal", BodyRe: mustRe(`Drupal\.settings|/sites/default/files/|drupal-data-`), Why: "页面含 Drupal 特有标记"},
+	{Tech: "WordPress", BodyRe: mustRe(`/wp-content/|/wp-includes/|wp-json`), Why: "page references wp-content or wp-json"},
+	{Tech: "Drupal", Header: "X-Generator", HeaderRe: mustRe(`(?i)drupal`), Why: "X-Generator header says Drupal"},
+	{Tech: "Drupal", BodyRe: mustRe(`Drupal\.settings|/sites/default/files/|drupal-data-`), Why: "page has Drupal-specific markers"},
 
-	{Tech: "Jenkins", Header: "X-Jenkins", HeaderRe: mustRe(`.`), Why: "X-Jenkins 头存在"},
-	{Tech: "Keycloak", BodyRe: mustRe(`kc-form|/auth/realms/|keycloak\.js`), Why: "页面含 Keycloak 特有标记"},
-	{Tech: "Liferay", Header: "Liferay-Portal", HeaderRe: mustRe(`.`), Why: "Liferay-Portal 头存在"},
-	{Tech: "Grafana", BodyRe: mustRe(`grafana-app|grafanaBootData`), Why: "页面含 Grafana 启动数据"},
+	{Tech: "Jenkins", Header: "X-Jenkins", HeaderRe: mustRe(`.`), Why: "X-Jenkins header present"},
+	{Tech: "Keycloak", BodyRe: mustRe(`kc-form|/auth/realms/|keycloak\.js`), Why: "page has Keycloak-specific markers"},
+	{Tech: "Liferay", Header: "Liferay-Portal", HeaderRe: mustRe(`.`), Why: "Liferay-Portal header present"},
+	{Tech: "Grafana", BodyRe: mustRe(`grafana-app|grafanaBootData`), Why: "page has Grafana boot data"},
 
-	{Tech: "ASPNET", Header: "X-AspNet-Version", HeaderRe: mustRe(`.`), Why: "X-AspNet-Version 头存在"},
-	{Tech: "ASPNET", Header: "X-Powered-By", HeaderRe: mustRe(`(?i)asp\.net`), Why: "X-Powered-By 头声明 ASP.NET"},
-	{Tech: "ASPNET", Cookie: "ASP.NET_SessionId", Why: "存在 ASP.NET 会话 Cookie"},
+	{Tech: "ASPNET", Header: "X-AspNet-Version", HeaderRe: mustRe(`.`), Why: "X-AspNet-Version header present"},
+	{Tech: "ASPNET", Header: "X-Powered-By", HeaderRe: mustRe(`(?i)asp\.net`), Why: "X-Powered-By header says ASP.NET"},
+	{Tech: "ASPNET", Cookie: "ASP.NET_SessionId", Why: "ASP.NET session cookie present"},
 
-	{Tech: "Django", Cookie: "csrftoken", Why: "存在 Django 的 csrftoken Cookie"},
-	{Tech: "Django", BodyRe: mustRe(`csrfmiddlewaretoken|DisallowedHost`), Why: "页面含 Django 特有标记"},
-	{Tech: "Rails", Header: "X-Runtime", HeaderRe: mustRe(`.`), Why: "X-Runtime 头存在"},
-	{Tech: "Rails", BodyRe: mustRe(`csrf-param|authenticity_token`), Why: "页面含 Rails 的 CSRF 标记"},
+	{Tech: "Django", Cookie: "csrftoken", Why: "Django csrftoken cookie present"},
+	{Tech: "Django", BodyRe: mustRe(`csrfmiddlewaretoken|DisallowedHost`), Why: "page has Django-specific markers"},
+	{Tech: "Rails", Header: "X-Runtime", HeaderRe: mustRe(`.`), Why: "X-Runtime header present"},
+	{Tech: "Rails", BodyRe: mustRe(`csrf-param|authenticity_token`), Why: "page has Rails CSRF markers"},
 
-	{Tech: "Struts", BodyRe: mustRe(`struts|\.action["'\s>]`), Why: "页面引用了 Struts 的 action 地址"},
-	{Tech: "Joomla", BodyRe: mustRe(`/media/jui/|Joomla!`), Why: "页面含 Joomla 特有标记"},
+	{Tech: "Struts", BodyRe: mustRe(`struts|\.action["'\s>]`), Why: "page references Struts action URLs"},
+	{Tech: "Joomla", BodyRe: mustRe(`/media/jui/|Joomla!`), Why: "page has Joomla-specific markers"},
 }
 
 // Detect 从一个响应里识别技术, 返回技术名与判定依据。

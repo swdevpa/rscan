@@ -143,7 +143,7 @@ func (s *Survival) BlockedSeqs() []string {
 	for _, k := range keys {
 		got := s.SeqRaw[k]
 		if got == "" {
-			got = "(删除)"
+			got = "(removed)"
 		}
 		out = append(out, k+" -> "+got)
 	}
@@ -180,7 +180,7 @@ func (s *Survival) FilteredString() string {
 		}
 		got := s.Raw[c]
 		if got == "" {
-			got = "(删除)"
+			got = "(removed)"
 		}
 		parts = append(parts, string(c)+" -> "+got)
 	}

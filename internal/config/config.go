@@ -182,7 +182,7 @@ func (m hostMatcher) match(host string) bool {
 // Compile 校验配置并编译内部匹配器。必须在扫描开始前调用一次。
 func (c *Config) Compile() error {
 	if len(c.Targets) == 0 {
-		return fmt.Errorf("未指定扫描目标")
+		return fmt.Errorf("no scan target given")
 	}
 	// 目标自身的 host 永远在允许范围内
 	seen := map[string]bool{}
@@ -199,13 +199,13 @@ func (c *Config) Compile() error {
 	for _, t := range c.Targets {
 		u, err := url.Parse(t)
 		if err != nil {
-			return fmt.Errorf("目标 URL 无法解析 %q: %w", t, err)
+			return fmt.Errorf("cannot parse target URL %q: %w", t, err)
 		}
 		if u.Scheme != "http" && u.Scheme != "https" {
-			return fmt.Errorf("目标 URL 必须是 http/https: %q", t)
+			return fmt.Errorf("target URL must be http/https: %q", t)
 		}
 		if u.Hostname() == "" {
-			return fmt.Errorf("目标 URL 缺少主机名: %q", t)
+			return fmt.Errorf("target URL has no host name: %q", t)
 		}
 		add(u.Hostname(), false)
 		if c.AllowSubdoms {
@@ -228,14 +228,14 @@ func (c *Config) Compile() error {
 	for _, re := range c.ExcludeRe {
 		r, err := regexp.Compile(re)
 		if err != nil {
-			return fmt.Errorf("排除正则无效 %q: %w", re, err)
+			return fmt.Errorf("invalid exclude regex %q: %w", re, err)
 		}
 		c.excludeRes = append(c.excludeRes, r)
 	}
 	for _, re := range c.IncludeRe {
 		r, err := regexp.Compile(re)
 		if err != nil {
-			return fmt.Errorf("包含正则无效 %q: %w", re, err)
+			return fmt.Errorf("invalid include regex %q: %w", re, err)
 		}
 		c.includeRes = append(c.includeRes, r)
 	}

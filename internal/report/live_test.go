@@ -103,8 +103,8 @@ func TestLiveWriterTextIsActionable(t *testing.T) {
 	text := string(data)
 
 	for _, want := range []string{
-		"t.example.com", "参数", "脚本字符串", "存活",
-		`";alert(1);//`, "探针", "复现", "abc12345", "共 1 条",
+		"t.example.com", "Parameter", "JS string", "Surviving",
+		`";alert(1);//`, "Probe URL", "Reproduce", "abc12345", "共 1 条",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("文本落档缺少内容: %q", want)
@@ -158,7 +158,7 @@ func TestRenderFindingBriefIsCompact(t *testing.T) {
 	if n := strings.Count(out, "\n"); n > 8 {
 		t.Errorf("终端提示应当紧凑, 实际 %d 行", n)
 	}
-	if !strings.Contains(out, "存活字符") {
+	if !strings.Contains(out, "surviving characters") {
 		t.Error("终端提示应当包含存活字符, 那是判断能否利用的关键")
 	}
 }

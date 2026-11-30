@@ -22,11 +22,11 @@ func describeCaps(o crawler.CapOptions) string {
 			parts = append(parts, fmt.Sprintf("%s %d", label, v))
 		}
 	}
-	add(o.DeepFetches, "深挖全局配额 --deep-fetches")
-	add(o.DeepPerHost, "深挖每主机份额 --deep-per-host")
-	add(o.SitemapEntries, "站点入口数 --sitemap-entries")
-	add(o.HostEntries, "每个已发现主机入口数 --host-entries")
-	add(o.HostEntriesTotal, "已发现主机合计入口数 --host-entries-total")
+	add(o.DeepFetches, "global deep-fetch quota --deep-fetches")
+	add(o.DeepPerHost, "per-host deep-fetch share --deep-per-host")
+	add(o.SitemapEntries, "site entries --sitemap-entries")
+	add(o.HostEntries, "entries per discovered host --host-entries")
+	add(o.HostEntriesTotal, "total entries for discovered hosts --host-entries-total")
 	return strings.Join(parts, "; ")
 }
 
@@ -37,26 +37,26 @@ func deepAdviceLines(d *report.DeepAdvice) []string {
 	}
 	var out []string
 	if d.NeedGlobal > 0 {
-		x := fmt.Sprintf("      想多取回: 全局配额现为 %d, 把 --deep-fetches 加大到 >= %d", d.Limit, d.NeedGlobal)
+		x := fmt.Sprintf("      To fetch more: the global quota is %d, raise --deep-fetches to >= %d", d.Limit, d.NeedGlobal)
 		if d.OverGlobal == 0 {
 			// 全局配额没有挡过人, 但已经刚好用满: 只调每主机份额会去吃全局名额, 排在后面的主机反而取不到。
-			x += " (和 --deep-per-host 一起调: 单调每主机份额会占用全局名额, 排在后面的主机会被挤掉)"
+			x += " (adjust together with --deep-per-host: raising only the per-host share uses up global slots and pushes out later hosts)"
 		}
 		if d.MaxEffectiveGlobal > 0 && d.NeedGlobal > d.MaxEffectiveGlobal {
-			x += fmt.Sprintf(" (当前请求预算下最多生效 %d, 即预算的十分之一; 要更多请同时加大 --max-requests)", d.MaxEffectiveGlobal)
+			x += fmt.Sprintf(" (with the current request budget at most %d takes effect, a tenth of the budget; for more, also raise --max-requests)", d.MaxEffectiveGlobal)
 		}
-		out = append(out, x+"。")
+		out = append(out, x+".")
 	}
 	if d.OverHost > 0 {
-		out = append(out, fmt.Sprintf("      想多取回: 每主机份额现为 %d, 把 --deep-per-host 加大到 >= %d (最大 %d)。",
+		out = append(out, fmt.Sprintf("      To fetch more: the per-host share is %d, raise --deep-per-host to >= %d (max %d).",
 			d.HostShare, d.NeedHost, crawler.MaxDeepPerHostOpt))
 	}
 	if d.OverBytes > 0 {
-		out = append(out, fmt.Sprintf("      另有 %d 个是被累计体积上限 (%d MB) 挡的: 这一道是内存与流量的底线, 没有选项可调。",
+		out = append(out, fmt.Sprintf("      %d more were stopped by the total size limit (%d MB): this is a hard memory and traffic limit with no option to change it.",
 			d.OverBytes, d.BytesCapMB))
 	}
 	if d.OverGlobal > 0 || d.OverHost > 0 {
-		out = append(out, "      每个名额是一次真实请求加一份内存里的脚本正文, 调得越大越慢、越占内存。")
+		out = append(out, "      Each slot is one real request plus one script body in memory, so higher values are slower and use more memory.")
 	}
 	return out
 }
@@ -66,18 +66,18 @@ func sitemapAdviceLine(s *report.SitemapAdvice) string {
 	if s == nil {
 		return ""
 	}
-	x := fmt.Sprintf("      想多采纳: 把 --sitemap-entries 加大到 >= %d (现为 %d)", s.Need, s.Cap)
+	x := fmt.Sprintf("      To adopt more: raise --sitemap-entries to >= %d (now %d)", s.Need, s.Cap)
 	if s.Need > s.MaxEffective {
 		switch s.BoundBy {
 		case "max_pages":
-			x += fmt.Sprintf("; 当前设置下最多生效 %d (最多页数 --max-pages 的一半), 要更多请同时加大 --max-pages", s.MaxEffective)
+			x += fmt.Sprintf("; with current settings at most %d takes effect (half of --max-pages), for more also raise --max-pages", s.MaxEffective)
 		case "max_requests":
-			x += fmt.Sprintf("; 当前设置下最多生效 %d (请求预算 --max-requests 的二十分之一), 要更多请同时加大 --max-requests", s.MaxEffective)
+			x += fmt.Sprintf("; with current settings at most %d takes effect (a twentieth of the request budget --max-requests), for more also raise --max-requests", s.MaxEffective)
 		default:
-			x += fmt.Sprintf("; 最大 %d", s.MaxEffective)
+			x += fmt.Sprintf("; max %d", s.MaxEffective)
 		}
 	}
-	return x + "。"
+	return x + "."
 }
 
 // hostAdviceLines 是通配符发现的主机的入口撞顶时的建议行。
@@ -88,22 +88,22 @@ func hostAdviceLines(h *report.HostEntriesAdvice) []string {
 	var out []string
 	if h.PerHostDropped > 0 {
 		if h.PerHostBoundByPages {
-			out = append(out, fmt.Sprintf("      每主机入口数现在被「每主机页数」的一半压在 %d, 调 --host-entries 没用, 要先加大 --pages-per-host。", h.PerHost))
+			out = append(out, fmt.Sprintf("      Entries per host are held at %d by half of \"pages per host\". Changing --host-entries does not help, raise --pages-per-host first.", h.PerHost))
 		} else {
-			out = append(out, fmt.Sprintf("      想多采纳: 每主机现为 %d 个, 把 --host-entries 加大到 >= %d (最大 %d); 它们跟主机自己的页数配额分同一份。",
+			out = append(out, fmt.Sprintf("      To adopt more: per host is %d now, raise --host-entries to >= %d (max %d); they share the host's own page quota.",
 				h.PerHost, h.NeedPerHost, crawler.MaxHostEntriesOpt))
 			if h.MaxEffectivePerHost > 0 && h.NeedPerHost > h.MaxEffectivePerHost {
 				// 每主机入口数最多占每主机页数的一半: 想要的比这个大, 单调 --host-entries 不会全部生效。
-				out = append(out, fmt.Sprintf("      但每主机入口数最多占「每主机页数」的一半, 当前设置下最多生效 %d, 要更多请同时加大 --pages-per-host。", h.MaxEffectivePerHost))
+				out = append(out, fmt.Sprintf("      But entries per host can use at most half of \"pages per host\", with current settings at most %d takes effect; for more, also raise --pages-per-host.", h.MaxEffectivePerHost))
 			}
 		}
 	}
 	if h.NeedTotal > 0 {
-		x := fmt.Sprintf("      想多采纳: 合计现为 %d 个, 把 --host-entries-total 加大到 >= %d", h.Total, h.NeedTotal)
+		x := fmt.Sprintf("      To adopt more: the total is %d now, raise --host-entries-total to >= %d", h.Total, h.NeedTotal)
 		if h.MaxEffectiveTotal > 0 && h.NeedTotal > h.MaxEffectiveTotal {
-			x += fmt.Sprintf(" (当前请求预算下最多生效 %d, 即预算的五十分之一; 要更多请同时加大 --max-requests)", h.MaxEffectiveTotal)
+			x += fmt.Sprintf(" (with the current request budget at most %d takes effect, a fiftieth of the budget; for more, also raise --max-requests)", h.MaxEffectiveTotal)
 		}
-		out = append(out, x+"。")
+		out = append(out, x+".")
 	}
 	return out
 }

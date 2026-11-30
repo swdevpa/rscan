@@ -189,7 +189,7 @@ func cookieNamesFor(cookies []*network.Cookie, pageURL string) []string {
 func (g *gen) browserExec(ctx context.Context) (context.Context, context.CancelFunc, error) {
 	c := chromedp.FromContext(g.baseCtx)
 	if c == nil || c.Browser == nil {
-		return nil, nil, fmt.Errorf("浏览器未就绪")
+		return nil, nil, fmt.Errorf("browser not ready")
 	}
 	cctx, cancel := context.WithTimeout(ctx, cookieCallTO)
 	return cdp.WithExecutor(cctx, c.Browser), cancel, nil
@@ -209,7 +209,7 @@ func (g *gen) syncCookiesToBackground(ctx context.Context, bg cdp.BrowserContext
 	if g.ck.sent == nil || time.Since(g.ck.last) >= cookieSyncEvery {
 		def, err := storage.GetCookies().Do(exec)
 		if err != nil {
-			return nil, fmt.Errorf("读取默认上下文 cookie 失败: %w", err)
+			return nil, fmt.Errorf("read cookies of default context: %w", err)
 		}
 		if len(def) > cookieSyncMax {
 			def = def[:cookieSyncMax]
@@ -240,7 +240,7 @@ func (g *gen) syncCookiesToBackground(ctx context.Context, bg cdp.BrowserContext
 	}
 	cur, err := storage.GetCookies().WithBrowserContextID(bg).Do(exec)
 	if err != nil {
-		return nil, fmt.Errorf("读取后台上下文 cookie 失败: %w", err)
+		return nil, fmt.Errorf("read cookies of background context: %w", err)
 	}
 	return cookieNamesFor(cur, pageURL), nil
 }
@@ -263,7 +263,7 @@ func (b *Browser) DefaultCookieNames(ctx context.Context, pageURL string) ([]str
 		defer cancel()
 		def, err := storage.GetCookies().Do(exec)
 		if err != nil {
-			return nil, fmt.Errorf("读取默认上下文 cookie 失败: %w", err)
+			return nil, fmt.Errorf("read cookies of default context: %w", err)
 		}
 		if len(def) > cookieSyncMax {
 			def = def[:cookieSyncMax]

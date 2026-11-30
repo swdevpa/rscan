@@ -45,7 +45,7 @@ func TestSustainedShapedScanSaysItWasRateLimited(t *testing.T) {
 	}
 	var incl int
 	for _, res := range r.Results {
-		if strings.HasPrefix(res, "无法判断") {
+		if strings.HasPrefix(res, "inconclusive") {
 			incl++
 		}
 	}
@@ -79,17 +79,17 @@ func TestSustainedShapedScanSaysItWasRateLimited(t *testing.T) {
 		t.Log(rlNL + out)
 		t.Log(rlNL + strings.Join(r.Sink.logs[max(0, len(r.Sink.logs)-8):], rlNL))
 	}
-	if strings.Contains(out, "未发现 XSS 漏洞。") {
+	if strings.Contains(out, "no vulnerabilities found.") {
 		t.Errorf("不能印干巴巴的「未发现 XSS 漏洞。」:\n%s", out)
 	}
-	for _, want := range []string{"目标在限速 (HTTP 429)", "个探测点因此无法判断 (不是「没有回显」)", "页数额度", "放行扫描来源 IP"} {
+	for _, want := range []string{"the target is rate limiting (HTTP 429)", "probe points could not be decided (this is not \"no reflection\")", "page limit", "allow the scanner's source IP"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("文本报告里应有 %q:\n%s", want, out)
 		}
 	}
 	// 结尾日志里也有同一段话 (界面控制台会显示)。
 	logs := strings.Join(r.Sink.logs, "\n")
-	if !strings.Contains(logs, "注意: 目标在限速 (HTTP 429)") {
+	if !strings.Contains(logs, "Note: the target is rate limiting (HTTP 429)") {
 		t.Errorf("结尾日志应说明限速:\n%s", logs)
 	}
 	// 退出码不变: 门禁只看发现 (这里没有发现, 任何级别都不拦)。
@@ -130,7 +130,7 @@ func TestNoRateLimitNoNewKeys(t *testing.T) {
 	}
 	var txt bytes.Buffer
 	r.Res.Report.WriteText(&txt)
-	if strings.Contains(txt.String(), "限速") {
+	if strings.Contains(strings.ToLower(txt.String()), "rate limit") {
 		t.Errorf("没有限速时文本报告不该提限速:\n%s", txt.String())
 	}
 
@@ -144,10 +144,10 @@ func TestNoRateLimitNoNewKeys(t *testing.T) {
 		t.Errorf("偶发的几个 429 不该写进留档: %+v", cov2)
 	}
 	logs := strings.Join(r2.Sink.logs, "\n")
-	if !strings.Contains(logs, "提示: 目标对 3 个请求") {
+	if !strings.Contains(logs, "Hint: the target answered 3 requests") {
 		t.Errorf("偶发的限速只提一行:\n%s", logs)
 	}
-	if strings.Contains(logs, "注意: 目标在限速") {
+	if strings.Contains(logs, "Note: the target is rate limiting") {
 		t.Errorf("偶发的限速不该喊:\n%s", logs)
 	}
 }
@@ -164,10 +164,10 @@ func TestZeroPagesUnderRateLimitSaysRateLimit(t *testing.T) {
 			t.Fatalf("%s: 夹具应是 0 页, 实际 %d", kind, rep.Summary.Pages)
 		}
 		w := rep.Warning()
-		if !strings.Contains(w, "目标在限速 (HTTP 429), 不是目标不可达") {
+		if !strings.Contains(w, "because the target is rate limiting (HTTP 429), not because it is unreachable") {
 			t.Errorf("%s: 0 页 + 限速的警告不对:\n%s", kind, w)
 		}
-		if strings.Contains(w, "请确认目标可达") {
+		if strings.Contains(w, "Check that the target is reachable") {
 			t.Errorf("%s: 不该把使用者引到「确认目标可达」:\n%s", kind, w)
 		}
 		if rep.Trustworthy() {

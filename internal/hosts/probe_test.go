@@ -99,7 +99,7 @@ func TestScannableExcludesUnusable(t *testing.T) {
 		{Name: "ok.example.com", Alive: true},
 		{Name: "dup.example.com", Alive: true, SameAs: "ok.example.com"},
 		{Name: "waf.example.com", Alive: true, Blocked: true},
-		{Name: "dead.example.com", Alive: false, Reason: "连接超时"},
+		{Name: "dead.example.com", Alive: false, Reason: "connection timed out"},
 		{Name: "priv.example.com", Alive: false, Private: true},
 	}
 	got := Scannable(in)
@@ -116,10 +116,10 @@ func TestScannableExcludesUnusable(t *testing.T) {
 
 func TestShortErrIsReadable(t *testing.T) {
 	cases := map[string]string{
-		"dial tcp: i/o timeout":               "连接超时",
-		"connect: connection refused":         "连接被拒绝",
-		"lookup x.example.com: no such host":  "域名无法解析",
-		"x509: certificate signed by unknown": "证书错误",
+		"dial tcp: i/o timeout":               "connection timed out",
+		"connect: connection refused":         "connection refused",
+		"lookup x.example.com: no such host":  "domain does not resolve",
+		"x509: certificate signed by unknown": "certificate error",
 	}
 	for in, want := range cases {
 		if got := shortErr(&testErr{in}); got != want {

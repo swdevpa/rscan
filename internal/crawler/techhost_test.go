@@ -111,7 +111,7 @@ func TestTechEntriesRegisteredOnEveryHost(t *testing.T) {
 		t.Errorf("Techs() 应当只有 WordPress 一项, 实际 %v", techs)
 	}
 	// 日志只在第一次认出时打一条, 不随主机数重复。
-	if n := sink.count("识别到 WordPress"); n != 1 {
+	if n := sink.count("fingerprint: WordPress"); n != 1 {
 		t.Errorf("\"识别到 WordPress\" 应当只打 1 次, 实际 %d 次: %v", n, sink.lines)
 	}
 }
@@ -145,7 +145,7 @@ func TestTechEntriesRegisteredOncePerHost(t *testing.T) {
 	if n := len(c.Points()); n != pointsAfterFirst {
 		t.Errorf("同一主机上注入点数变了: %d -> %d", pointsAfterFirst, n)
 	}
-	if n := sink.count("识别到 WordPress"); n != 1 {
+	if n := sink.count("fingerprint: WordPress"); n != 1 {
 		t.Errorf("日志应当只打 1 次, 实际 %d 次", n)
 	}
 }
@@ -174,7 +174,7 @@ func TestTechEntriesPerHostDirect(t *testing.T) {
 	if techs := c.Techs(); len(techs) != 1 {
 		t.Errorf("Techs() 应当只有 1 项, 实际 %v", techs)
 	}
-	if n := sink.count("识别到"); n != 1 {
+	if n := sink.count("fingerprint: "); n != 1 {
 		t.Errorf("\"识别到\" 应当只打 1 条, 实际 %d 条: %v", n, sink.lines)
 	}
 	// 判定依据保留的是第一次见到时的那一条

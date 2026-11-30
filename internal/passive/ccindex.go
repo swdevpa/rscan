@@ -121,7 +121,7 @@ var ccCollectionRe = regexp.MustCompile(`CC-MAIN-\d{4}-\d{2}`)
 func ccCollections(ctx context.Context, c *http.Client) ([]string, error) {
 	body, err := getTextRetry(ctx, c, ccDataBase+"/cc-index/collections/index.html")
 	if err != nil {
-		return nil, fmt.Errorf("取批次列表失败: %w", err)
+		return nil, fmt.Errorf("fetch crawl list: %w", err)
 	}
 	seen := map[string]bool{}
 	var out []string
@@ -132,7 +132,7 @@ func ccCollections(ctx context.Context, c *http.Client) ([]string, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("批次列表里一个 CC-MAIN 都没认出来")
+		return nil, fmt.Errorf("no CC-MAIN crawl recognized in the crawl list")
 	}
 	// 名字里带年份和周次, 倒序排就是最新的在前。
 	sort.Sort(sort.Reverse(sort.StringSlice(out)))
@@ -177,7 +177,7 @@ func ccFileSize(ctx context.Context, c *http.Client, url string) (int64, error) 
 		return 0, statusError{Code: resp.StatusCode}
 	}
 	if resp.ContentLength <= 0 {
-		return 0, fmt.Errorf("拿不到文件大小")
+		return 0, fmt.Errorf("cannot get file size")
 	}
 	return resp.ContentLength, nil
 }
@@ -328,7 +328,7 @@ func ccFetchBlock(ctx context.Context, c *http.Client, coll string, b ccBlock, d
 	}
 	zr, err := gzip.NewReader(bytes.NewReader(blob))
 	if err != nil {
-		return nil, fmt.Errorf("解压失败: %w", err)
+		return nil, fmt.Errorf("decompress: %w", err)
 	}
 	defer zr.Close()
 	raw, err := io.ReadAll(io.LimitReader(zr, maxBodyBytes))

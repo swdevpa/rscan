@@ -90,7 +90,7 @@ func startGen(ctx context.Context, cfg *config.Config) (*gen, error) {
 	// 临时用户目录自己建, 名字沿用 chromedp 的前缀, 这样清扫逻辑 (sweep.go) 对新旧目录一视同仁。
 	dir, err := os.MkdirTemp("", profilePrefix)
 	if err != nil {
-		return nil, fmt.Errorf("无头浏览器启动失败: %w", err)
+		return nil, fmt.Errorf("headless browser failed to start: %w", err)
 	}
 
 	opts := append([]chromedp.ExecAllocatorOption{},
@@ -136,7 +136,7 @@ func startGen(ctx context.Context, cfg *config.Config) (*gen, error) {
 	select {
 	case err = <-startErr:
 	case <-time.After(45 * time.Second):
-		err = errors.New("启动超时")
+		err = errors.New("startup timed out")
 	case <-ctx.Done():
 		err = ctx.Err()
 	}
@@ -144,7 +144,7 @@ func startGen(ctx context.Context, cfg *config.Config) (*gen, error) {
 		baseCancel()
 		allocCancel()
 		removeDirRetry(dir) // 同步删 (最多约 2 秒): 这条路径要保证返回之后不留东西
-		return nil, fmt.Errorf("无头浏览器启动失败: %w", err)
+		return nil, fmt.Errorf("headless browser failed to start: %w", err)
 	}
 
 	pid := 0
@@ -434,7 +434,7 @@ func (b *Browser) visit(ctx context.Context, taint, targetURL string, src Source
 					return err
 				}
 				if exc != nil {
-					return fmt.Errorf("交互脚本执行失败: %s", exc.Text)
+					return fmt.Errorf("interaction script failed: %s", exc.Text)
 				}
 				return nil
 			}),
@@ -540,7 +540,7 @@ func Sinks(hits []Hit) []Hit {
 }
 
 // ErrNavigationUnsupported 表示该请求无法在浏览器里重放。
-var ErrNavigationUnsupported = errors.New("该请求体类型无法在浏览器中重放")
+var ErrNavigationUnsupported = errors.New("this request body type cannot be replayed in the browser")
 
 // authTasks 把配置里的 Cookie 和请求头同步给浏览器。
 //
@@ -632,7 +632,7 @@ func navigationFor(r *model.Request) (chromedp.Tasks, error) {
 					return err
 				}
 				if exc != nil {
-					return fmt.Errorf("表单提交脚本执行失败: %s", exc.Text)
+					return fmt.Errorf("form submit script failed: %s", exc.Text)
 				}
 				return nil
 			}),
@@ -654,7 +654,7 @@ func originOf(raw string) (string, error) {
 		return "", err
 	}
 	if u.Scheme == "" || u.Host == "" {
-		return "", fmt.Errorf("URL 缺少协议或主机: %s", raw)
+		return "", fmt.Errorf("URL is missing scheme or host: %s", raw)
 	}
 	return u.Scheme + "://" + u.Host + "/", nil
 }
@@ -730,7 +730,7 @@ func (b *Browser) newTabFor(ctx context.Context, pageURL string) (context.Contex
 		names, err := g.syncCookiesToBackground(ctx, id, pageURL)
 		if err != nil {
 			release()
-			return nil, nil, fmt.Errorf("同步 cookie 到独立上下文失败: %w", err)
+			return nil, nil, fmt.Errorf("sync cookies to isolated context: %w", err)
 		}
 		NoteBGCookies(ctx, names)
 		tabCtx, cancelTab = chromedp.NewContext(g.baseCtx, chromedp.WithExistingBrowserContext(id))
@@ -746,7 +746,7 @@ func (b *Browser) newTabFor(ctx context.Context, pageURL string) (context.Contex
 		if err != nil {
 			cancelTab()
 			release()
-			return nil, nil, fmt.Errorf("标签页创建失败: %w", err)
+			return nil, nil, fmt.Errorf("create tab: %w", err)
 		}
 		var once sync.Once
 		return tabCtx, func() {
@@ -758,7 +758,7 @@ func (b *Browser) newTabFor(ctx context.Context, pageURL string) (context.Contex
 	case <-time.After(tabInitTimeout):
 		cancelTab()
 		release()
-		return nil, nil, errors.New("标签页创建超时, 浏览器可能已无响应")
+		return nil, nil, errors.New("tab creation timed out, browser may be unresponsive")
 	case <-ctx.Done():
 		cancelTab()
 		release()

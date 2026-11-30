@@ -233,7 +233,7 @@ func TestSeedDiscoveredSkipsHostsProvenUnreachable(t *testing.T) {
 	}
 	found := false
 	for _, s := range logged {
-		if strings.Contains(s, "1 个主机") && strings.Contains(s, "不再读") {
+		if strings.Contains(s, "1 hosts") && strings.Contains(s, "not reading") {
 			found = true
 		}
 	}

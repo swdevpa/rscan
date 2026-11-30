@@ -12,7 +12,7 @@ import (
 )
 
 // errNoBackgroundContext 表示拿不到后台访问专用的浏览器上下文。
-var errNoBackgroundContext = errors.New("无法创建独立的浏览器上下文")
+var errNoBackgroundContext = errors.New("cannot create isolated browser context")
 
 // ErrNoBackgroundContext 是 errNoBackgroundContext 的导出别名, 调用方用 errors.Is 判断
 // (测试里的假浏览器也靠它模拟这类失败)。
@@ -51,7 +51,7 @@ func (g *gen) backgroundContextID() (cdp.BrowserContextID, error) {
 	}
 	c := chromedp.FromContext(g.baseCtx)
 	if c == nil || c.Browser == nil {
-		g.bgErr = fmt.Errorf("%w: 浏览器未就绪", errNoBackgroundContext)
+		g.bgErr = fmt.Errorf("%w: browser not ready", errNoBackgroundContext)
 		return "", g.bgErr
 	}
 	ctx, cancel := context.WithTimeout(g.baseCtx, bgContextTimeout)
@@ -67,7 +67,7 @@ func (g *gen) backgroundContextID() (cdp.BrowserContextID, error) {
 	// 它随上下文一起销毁。
 	if _, err := target.CreateTarget("about:blank").WithBrowserContextID(id).WithNewWindow(true).Do(exec); err != nil {
 		_ = target.DisposeBrowserContext(id).Do(exec)
-		g.bgErr = fmt.Errorf("%w: 开锚点窗口失败: %v", errNoBackgroundContext, err)
+		g.bgErr = fmt.Errorf("%w: failed to open anchor window: %v", errNoBackgroundContext, err)
 		return "", g.bgErr
 	}
 	g.bgID = id

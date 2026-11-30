@@ -386,7 +386,7 @@ func (d *DOMStream) progress() {
 	}
 	d.lastProg = now
 	st := d.Stats()
-	d.verbosef("并行 DOM 进度: 已提前完成 %d 页, 队列 %d, 浏览器访问 %d 次, 提前阶段发现 %d 条, 失败/被拦 %d/%d",
+	d.verbosef("Parallel DOM progress: %d pages done early, %d queued, %d browser loads, %d findings in early phase, failed/blocked %d/%d",
 		st.EarlyDone, st.Queued, st.EarlyLoads, d.sc.domFindingCount()-d.startFinds, st.EarlyFailed, st.EarlyBlocked)
 }
 
@@ -394,7 +394,7 @@ func (d *DOMStream) progress() {
 func (d *DOMStream) feed() (pts []*model.InjectionPoint, pages []crawler.DonePage, ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
-			d.verbosef("并行 DOM: 读取抓取事件时出错 (%v), 停用提前检测", r)
+			d.verbosef("Parallel DOM: error reading crawl events (%v), early checking disabled", r)
 			d.halted.Store(true)
 			pts, pages, ok = nil, nil, false
 		}
@@ -426,7 +426,7 @@ func (d *DOMStream) absorbLocked() {
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
-				d.verbosef("并行 DOM: 消化抓取事件时出错 (%v), 停用提前检测", r)
+				d.verbosef("Parallel DOM: error processing crawl events (%v), early checking disabled", r)
 				d.halted.Store(true)
 			}
 		}()
@@ -504,7 +504,7 @@ func (d *DOMStream) governLocked() {
 	}
 	if float64(owed) > d.opt.GovTheta*float64(len(d.depKeys)) {
 		d.latched = true
-		d.logf("并行 DOM: 全站参数名排名仍在变动 (%d/%d 个已提前检测的页面需要补测), 不再提前检测依赖排名的页面, 其余留给抓取后的 DOM 阶段", owed, len(d.depKeys))
+		d.logf("Parallel DOM: site-wide parameter name ranking is still changing (%d/%d early-checked pages need a re-check); no more early checks for pages that depend on the ranking, the rest is left to the DOM phase after the crawl", owed, len(d.depKeys))
 	}
 }
 
@@ -678,7 +678,7 @@ func (d *DOMStream) runWork(w domWork) {
 				d.panics.Add(1)
 				rec.poisoned = true
 				rec.publishLocked()
-				d.verbosef("并行 DOM: 检测 %s 时出错 (%v), 该页留给抓取后的 DOM 阶段整页重测", w.key, r)
+				d.verbosef("Parallel DOM: error checking %s (%v); the page will be fully re-checked in the DOM phase after the crawl", w.key, r)
 			}
 		}()
 		complete = d.sc.scanDOMIncremental(d.wctx, w.target, rec, ph)
@@ -708,18 +708,18 @@ func (d *DOMStream) runWork(w domWork) {
 func (d *DOMStream) noteEarlyBlocked() {
 	d.earlyBlocked.Add(1)
 	if int(d.blockedTotal.Add(1)) >= blockedThreshold {
-		d.halt("并行 DOM: 提前检测已被防护拦截 %d 次, 停止提前检测, 其余留给抓取后的 DOM 阶段 (那时按默认流程判断是否放弃)", blockedThreshold)
+		d.halt("Parallel DOM: early checks blocked by WAF %d times; stopping early checks, the rest is left to the DOM phase after the crawl (which decides whether to give up as usual)", blockedThreshold)
 	}
 }
 
 func (d *DOMStream) noteEarlyFailed(err error) {
 	d.earlyFailed.Add(1)
 	if err != nil && verify.IsNoBackgroundContext(err) {
-		d.halt("并行 DOM: 无法创建独立的浏览器上下文 (%v), 不提前检测, 按默认流程执行 (抓取结束后再检测 DOM)。", err)
+		d.halt("Parallel DOM: cannot create a separate browser context (%v); no early checks, using the default flow (DOM checks after the crawl).", err)
 		return
 	}
 	if n := int(d.consecFail.Add(1)); n >= d.opt.EarlyFailHalt {
-		d.halt("并行 DOM: 提前检测连续失败 %d 次 (浏览器忙或无响应), 停止提前检测, 其余留给抓取后的 DOM 阶段", n)
+		d.halt("Parallel DOM: early checks failed %d times in a row (browser busy or not responding); stopping early checks, the rest is left to the DOM phase after the crawl", n)
 	}
 }
 
@@ -764,7 +764,7 @@ func (d *DOMStream) CrawlEnded() {
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
-				d.verbosef("并行 DOM: 抓取结束时整理队列出错 (%v), 停用提前检测", r)
+				d.verbosef("Parallel DOM: error sorting the queue at crawl end (%v), early checking disabled", r)
 				d.halted.Store(true)
 			}
 		}()
@@ -820,7 +820,7 @@ func (d *DOMStream) CrawlEnded() {
 	for i := 0; i < extra; i++ {
 		go d.worker()
 	}
-	d.logf("并行 DOM: 抓取结束, 已提前测完 %d 个页面 (依赖全站参数名排名的 %d 个); 解除标签页占用上限, 继续测剩余页面, 与反射型侦察的收尾同时进行。", earlyDone, dep)
+	d.logf("Parallel DOM: crawl finished, %d pages checked early (%d of them depend on the site-wide parameter name ranking); lifting the tab limit and checking the remaining pages alongside the end of reflected recon.", earlyDone, dep)
 	d.wakeAll()
 }
 

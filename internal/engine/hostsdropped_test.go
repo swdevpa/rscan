@@ -95,7 +95,7 @@ func TestLogDroppedHostsCapsNamesAndSaysHowManyMore(t *testing.T) {
 	if strings.Contains(out, "h030.example.com") {
 		t.Errorf("第 31 个起不该点名:\n%s", out)
 	}
-	if !strings.Contains(out, "75 个") || !strings.Contains(out, "另有 45 个") {
+	if !strings.Contains(out, "(75)") || !strings.Contains(out, "45 more") {
 		t.Errorf("要说清总数 75 和没列出的 45:\n%s", out)
 	}
 	if !strings.Contains(out, "hosts_dropped_names") {
@@ -112,7 +112,7 @@ func TestLogDroppedHostsListsAllWhenFew(t *testing.T) {
 	if !strings.Contains(out, "a.example.com") || !strings.Contains(out, "b.example.com") {
 		t.Errorf("应当全部点名:\n%s", out)
 	}
-	if strings.Contains(out, "另有") {
+	if strings.Contains(out, "more not listed") {
 		t.Errorf("没有截断时不该说另有:\n%s", out)
 	}
 	lines = nil

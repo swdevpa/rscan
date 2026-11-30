@@ -89,7 +89,7 @@ func (c *Crawler) fetchServiceWorkers(ctx context.Context, base *url.URL, refs [
 		out.Paths = append(out.Paths, paths...)
 		out.Endpoints = append(out.Endpoints, eps...)
 		out.Params = append(out.Params, MineParamNames(body)...)
-		c.Log("service worker %s: 预缓存清单读出 %d 条地址, %d 个端点",
+		c.Log("service worker %s: precache manifest gave %d URLs, %d endpoints",
 			shortenURL(abs), len(paths), len(eps))
 	}
 	return out

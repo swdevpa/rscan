@@ -62,7 +62,7 @@ func TestCapOptionsValidationInWeb(t *testing.T) {
 		{"站点入口", ScanRequest{Target: "example.com", SitemapEntries: 50001}, []string{"sitemapEntries", "50000"}},
 		{"每主机入口", ScanRequest{Target: "example.com", HostEntries: 201}, []string{"hostEntries", "200"}},
 		{"合计入口", ScanRequest{Target: "example.com", HostEntriesTotal: 5001}, []string{"hostEntriesTotal", "5000"}},
-		{"负数", ScanRequest{Target: "example.com", DeepPerHost: -1}, []string{"负数"}},
+		{"负数", ScanRequest{Target: "example.com", DeepPerHost: -1}, []string{"negative"}},
 	}
 	for _, c := range cases {
 		_, _, err := buildScanConfig(c.req)

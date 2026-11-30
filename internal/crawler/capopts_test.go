@@ -68,7 +68,7 @@ func TestCapOptionsValidate(t *testing.T) {
 			t.Errorf("%s: 错误里要写明选项名 %s 和最大值 %d, 实际 %q", c.name, c.flag, c.max, err)
 		}
 	}
-	if err := (CapOptions{DeepFetches: -1}).Validate(); err == nil || !strings.Contains(err.Error(), "负数") {
+	if err := (CapOptions{DeepFetches: -1}).Validate(); err == nil || !strings.Contains(err.Error(), "negative") {
 		t.Errorf("负数应当报错并说明是负数: %v", err)
 	}
 	if err := (CapOptions{HostEntriesTotal: -300}).Validate(); err == nil {
@@ -453,7 +453,7 @@ func TestSitemapEntriesBoundedByMaxPages(t *testing.T) {
 	if len(seeds) != 600 {
 		t.Errorf("最多页数 1200 的一半是 600, 实际采纳 %d", len(seeds))
 	}
-	if len(notes) != 1 || !strings.Contains(notes[0], "600") || !strings.Contains(notes[0], "最多页数") {
+	if len(notes) != 1 || !strings.Contains(notes[0], "600") || !strings.Contains(notes[0], "max pages") {
 		t.Errorf("应当说明被最多页数压到 600: %v", notes)
 	}
 	// 调大永远不比默认少。

@@ -184,7 +184,7 @@ func fetchOneHost(ctx context.Context, c *http.Client, host string) HostArchive 
 	if failed == pages {
 		// 全部失败是失败, 不是"这个主机没有归档记录"。
 		// 返回空切片会让两者长得一模一样, 而含义天差地别。
-		res.Err = fmt.Errorf("%d 页全部取失败", failed)
+		res.Err = fmt.Errorf("all %d pages failed", failed)
 		res.URLs = nil
 	}
 	return res

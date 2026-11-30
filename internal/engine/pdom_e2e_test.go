@@ -305,12 +305,12 @@ func TestParallelDOMEndToEndFakeBrowserIsSupersetOfDefault(t *testing.T) {
 		t.Fatal("应当有开场白")
 	}
 	start := sink.logs[0]
-	for _, bad := range []string{"覆盖面与默认一致", "覆盖面不变", "超集"} {
+	for _, bad := range []string{"same coverage as the default", "coverage is unchanged", "superset"} {
 		if strings.Contains(start, bad) {
 			t.Errorf("开场白不该无条件承诺 %q: %s", bad, start)
 		}
 	}
-	for _, must := range []string{"力求", "可能多报或漏报", "略慢", "补测"} {
+	for _, must := range []string{"aims to", "extra or missed reports", "a little slower", "tested after the crawl"} {
 		if !strings.Contains(start, must) {
 			t.Errorf("开场白应当如实说明 %q: %s", must, start)
 		}

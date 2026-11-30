@@ -21,15 +21,15 @@ func TestParallelDOMFlag(t *testing.T) {
 		}
 	}
 	// 帮助文字一行讲完, 不许无条件承诺覆盖不变, 要如实说可能有差异
-	if len([]rune(fl.Usage)) > 220 {
+	if len([]rune(fl.Usage)) > 300 {
 		t.Errorf("帮助文字太长: %d 字", len([]rune(fl.Usage)))
 	}
-	for _, bad := range []string{"覆盖面不变", "覆盖面与默认一致", "superset"} {
+	for _, bad := range []string{"coverage is unchanged", "same coverage as the default", "superset"} {
 		if strings.Contains(fl.Usage, bad) {
 			t.Errorf("帮助文字不该无条件承诺: %q", bad)
 		}
 	}
-	for _, must := range []string{"力求", "可能略有差异", "补测", "略慢"} {
+	for _, must := range []string{"Aims for", "may differ slightly", "checked afterwards", "slower"} {
 		if !strings.Contains(fl.Usage, must) {
 			t.Errorf("帮助文字应当如实说明: %s", must)
 		}

@@ -98,7 +98,7 @@ func TestLostSessionWarningExplainsTheConsequence(t *testing.T) {
 	if w == "" {
 		t.Fatal("会话中途失效必须给出提醒")
 	}
-	if !strings.Contains(w, "不能用") && !strings.Contains(w, "毫无意义") {
+	if !strings.Contains(w, "not usable") && !strings.Contains(w, "means nothing") {
 		t.Errorf("提醒要说清后面那段结果作废, 实际: %s", w)
 	}
 }

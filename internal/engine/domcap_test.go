@@ -46,7 +46,7 @@ func TestCapDOMTargets(t *testing.T) {
 	if len(sink.logs) == 0 {
 		t.Fatal("截断时必须在日志里说明 —— 不说的话使用者会以为没测到的部分没问题")
 	}
-	for _, want := range []string{"3685", "300", "3385", "不是没有问题"} {
+	for _, want := range []string{"3685", "300", "3385", "does not mean they are free of issues"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("截断说明里应当提到 %q, 实际日志:\n%s", want, joined)
 		}

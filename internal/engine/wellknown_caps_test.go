@@ -85,9 +85,9 @@ func wkCapsReport(t *testing.T, target, discovered *httptest.Server) string {
 }
 
 var (
-	wkTargetLine = regexp.MustCompile(`(?m)^.*目标站点的 robots\.txt / sitemap.*$`)
-	wkHostLine   = regexp.MustCompile(`(?m)^.*通配符发现的主机的 robots\.txt / sitemap.*$`)
-	wkCountRe    = regexp.MustCompile(`(\d+) 个入口`)
+	wkTargetLine = regexp.MustCompile(`(?m)^.*in the target's robots\.txt / sitemap.*$`)
+	wkHostLine   = regexp.MustCompile(`(?m)^.*robots\.txt / sitemap of wildcard-discovered hosts.*$`)
+	wkCountRe    = regexp.MustCompile(`About (\d+) more entries`)
 )
 
 // wkLineCount 取出一行里"N 个入口"的 N; 找不到返回 -1。
@@ -116,7 +116,7 @@ func TestReportCapsSaysTargetAndDiscoveredWellKnownSeparately(t *testing.T) {
 	if tl == hl {
 		t.Errorf("两行应当分开说, 却是同一行: %q", tl)
 	}
-	if strings.Contains(tl, "通配符") || strings.Contains(hl, "目标站点") {
+	if strings.Contains(tl, "wildcard") || strings.Contains(hl, "target's") {
 		t.Errorf("每一行只该说自己那一边:\n  %q\n  %q", tl, hl)
 	}
 	// 每行带着自己的数字: 目标站点这边丢的 (620 - 500) 比已发现主机那边丢的 (22 - 15) 多, 不能串。
@@ -127,7 +127,7 @@ func TestReportCapsSaysTargetAndDiscoveredWellKnownSeparately(t *testing.T) {
 	if nt <= nh {
 		t.Errorf("目标站点没采纳的入口 (约 %d) 应多于已发现主机的 (约 %d), 数字像是串了:\n%s", nt, nh, out)
 	}
-	if !strings.Contains(out, "被上限截断") {
+	if !strings.Contains(out, "cut off by a limit") {
 		t.Errorf("robots / sitemap 因采纳上限没采纳, 抬头应是被上限截断:\n%s", out)
 	}
 }

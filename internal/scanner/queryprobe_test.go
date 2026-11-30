@@ -110,10 +110,10 @@ func TestQueryProbeBlocksOnOneHostDoNotDisableOthers(t *testing.T) {
 	// 日志要点名主机
 	found := false
 	for _, l := range *logs {
-		if strings.Contains(l, "已停用") && strings.Contains(l, a) {
+		if strings.Contains(l, "Stopped query-string probing") && strings.Contains(l, a) {
 			found = true
 		}
-		if strings.Contains(l, "已停用") && strings.Contains(l, b) {
+		if strings.Contains(l, "Stopped query-string probing") && strings.Contains(l, b) {
 			t.Errorf("日志不该说停用了 B: %q", l)
 		}
 	}

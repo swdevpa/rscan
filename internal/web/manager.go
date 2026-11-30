@@ -578,7 +578,7 @@ func buildScanConfig(req ScanRequest) (*config.Config, engine.Options, error) {
 	var opts engine.Options
 	target := strings.TrimSpace(req.Target)
 	if target == "" {
-		return nil, opts, fmt.Errorf("请填写扫描目标")
+		return nil, opts, fmt.Errorf("enter a scan target")
 	}
 
 	// 可调上限先校验: 负数、超过最大值的取值直接报错并写明最大值, 不悄悄夹小。
@@ -749,7 +749,7 @@ func (m *Manager) loadHistory() {
 		if s.State == StateRunning {
 			s.State = StateStopped
 			if s.Error == "" {
-				s.Error = "服务在扫描进行中退出, 保留的是最后一次存档时的发现"
+				s.Error = "the server exited during the scan, findings are from the last checkpoint"
 			}
 			if s.Finished.IsZero() {
 				if fi, err := e.Info(); err == nil {

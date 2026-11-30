@@ -77,20 +77,20 @@ func locationForSource(name string) model.ParamLocation {
 func domRemediation(sink string) string {
 	switch sink {
 	case "innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "document.writeln":
-		return "改用 textContent 赋值。确实需要插入 HTML 时, 先用 DOMPurify 这类成熟的净化库处理, 不要自己写过滤规则。"
+		return "Assign via textContent instead. If you really need to insert HTML, sanitize it with a mature library such as DOMPurify; do not write your own filter rules."
 	case "eval", "setTimeout", "setInterval":
-		return "不要把用户可控的数据当作代码执行。setTimeout 和 setInterval 请传函数而不是字符串, eval 应当直接去掉。"
+		return "Do not execute user-controlled data as code. Pass functions, not strings, to setTimeout and setInterval, and remove eval."
 	case "location.assign", "location.replace":
-		return "跳转前校验目标地址的协议, 只允许 http 和 https, 并优先使用站内相对路径白名单。"
+		return "Check the scheme of the target URL before redirecting, allow only http and https, and prefer an allowlist of same-site relative paths."
 	case "img.src", "object.data":
 		// 措辞必须说清楚它不是 XSS。按 XSS 写会让人拿去提报告, 然后被驳回,
 		// 还会连累后面真发现的可信度。
-		return "注意: 这条不是 XSS —— javascript: 和 data:text/html 在这个接收点上" +
-			"都不会执行, 而且这里是属性赋值不是 HTML 解析, 没有可以突破的语法位置。" +
-			"真实影响是攻击者能让受害者的浏览器去加载任意地址: 探测内网、泄露 Referer、" +
-			"当作追踪像素。修法是校验地址的协议与主机, 只允许自己的图片域名。"
+		return "Note: this is not XSS - javascript: and data:text/html " +
+			"do not execute in this sink, and this is a property assignment, not HTML parsing, so there is no syntax to break out of. " +
+			"The real impact is that an attacker can make the victim's browser load any URL: internal network probing, Referer leaks, " +
+			"tracking pixels. Fix: check the scheme and host of the URL and allow only your own image domains."
 	}
-	return "避免把用户可控数据直接交给会解析 HTML 或执行代码的接口。"
+	return "Do not pass user-controlled data to APIs that parse HTML or execute code."
 }
 
 // ScanDOM 用运行时污点追踪检测 DOM 型 XSS。
@@ -297,7 +297,7 @@ func (s *Scanner) processSinks(ctx context.Context, pageURL string, slots []slot
 func (s *Scanner) noteBlocked(u string) {
 	n := s.Stats.Blocked.Add(1)
 	if n == 1 {
-		s.Log("警告: 请求被目标的防护设备拦截 (%s)", u)
+		s.Log("Warning: request blocked by the target's WAF (%s)", u)
 	}
 	// 连续被拦到一定程度就放弃这台主机。
 	//
@@ -305,9 +305,9 @@ func (s *Scanner) noteBlocked(u string) {
 	// 对着防火墙空转, 最后给出"未发现漏洞"。那句话在这种情况下毫无意义,
 	// 而且持续撞墙可能让对方收紧策略, 连手工测的机会都搭进去。
 	if s.guard != nil && s.guard.blocked(u) {
-		s.Log("已放弃 %s: 连续 %d 次被拦, 继续打下去没有意义, 结果也不可信。",
+		s.Log("Gave up on %s: blocked %d times in a row; continuing is pointless and results would not be reliable.",
 			hostOf(u), blockTripThreshold)
-		s.Log("      可尝试: 降低速率 --rate 2, 补充有效登录态 --cookie, 或换一个来源 IP。")
+		s.Log("      Try: a lower rate (--rate 2), a valid login session (--cookie), or a different source IP.")
 	}
 	// 这台主机累计被拦到阈值, 说明查询串探测这条路在它身上走不通, 及时停掉,
 	// 既省时间也避免把对方的防护策略进一步激怒。
@@ -432,12 +432,12 @@ func (s *Scanner) recordDOM(pageURL, finalURL string, sl slot, sink, evidence, p
 		FinalURL:    finalURL,
 		DOMSink:     sink,
 		DOMSource:   source,
-		CURL:        "在浏览器中打开: " + target,
+		CURL:        "Open in browser: " + target,
 		Remediation: domRemediation(sink),
 	}
 	f.Remediation += sourceNote(sl)
 	if s.record(f) {
-		s.Log("[%s] DOM 型 XSS %s, %s 流入 %s", strings.ToUpper(string(conf)), pageURL, source, sink)
+		s.Log("[%s] DOM-based XSS %s, %s flows into %s", strings.ToUpper(string(conf)), pageURL, source, sink)
 	}
 }
 
@@ -519,18 +519,18 @@ func (s *Scanner) probeTemplateInjection(ctx context.Context, pageURL string, sl
 			URL:        target,
 			Method:     "GET",
 			Location:   model.LocFragment,
-			Param:      "模板表达式",
+			Param:      "template expression",
 			Payload:    pv,
 			Context:    model.CtxUnknown,
-			Evidence:   "页面渲染出了表达式的计算结果, 说明模板引擎执行了注入的表达式",
+			Evidence:   "the page rendered the result of the expression, so the template engine evaluated the injected expression",
 			TriggerURL: pageURL,
-			DOMSink:    framework + " 模板求值",
+			DOMSink:    framework + " template evaluation",
 			DOMSource:  "location.hash",
-			CURL:       "在浏览器中打开: " + target,
-			Remediation: "不要把用户数据拼进模板字符串。" +
-				"AngularJS 用 ng-bind 或 {{::value}} 绑定数据而不是拼接模板, " +
-				"Vue 用 v-text 代替 v-html 和动态模板编译。" +
-				"模板注入不需要尖括号和引号, 只要一对花括号, 普通的字符转义拦不住它。",
+			CURL:       "Open in browser: " + target,
+			Remediation: "Do not concatenate user data into template strings. " +
+				"In AngularJS bind data with ng-bind or {{::value}} instead of building templates; " +
+				"in Vue use v-text instead of v-html and runtime template compilation. " +
+				"Template injection needs no angle brackets or quotes, only a pair of braces, so normal character escaping does not stop it.",
 		}
 		s.record(f)
 		return
@@ -625,16 +625,16 @@ func sourceNote(sl slot) string {
 	case slotQuery:
 		return ""
 	case slotStorage, slotCookie:
-		return " 前提条件: 攻击者无法跨站写入受害者的这个存储位置, 所以这条数据流单独并不成立。" +
-			"要真正利用, 得先找到把数据写进去的途径 —— 比如站内某个页面把 URL 参数存了进去, " +
-			"或者兄弟子域上有可控的写入点。提交报告前请把这一环补上。"
+		return " Precondition: an attacker cannot write to this storage of the victim cross-site, so this data flow is not exploitable on its own." +
+			" To exploit it you first need a way to write the data there - for example a page on the site that stores a URL parameter, " +
+			"or a controllable write on a sibling subdomain. Find that step before you report it."
 	case slotWindowName, slotReferrer:
-		return " 这个来源是攻击者直接可控的: 在自己的页面上设好值再把受害者引过来即可, 无需任何前置条件。"
+		return " The attacker controls this source directly: set the value on their own page and send the victim over; no precondition needed."
 	case slotPostMessage:
-		return " 这个处理器不校验消息来源, 任何网页都能往里投数据。" +
-			"扫描器是从一个外来源 (sandbox iframe, origin 为 null) 投递并观测到的, 不是自己发给自己。"
+		return " This handler does not check the message origin, so any web page can send data to it." +
+			" The scanner sent it from a foreign origin (sandbox iframe, origin null) and observed the result; it did not message itself."
 	default:
-		return " 注意 URL 片段不会发送给服务端, 所以 WAF 和服务端日志都拦不住也记不下这类攻击, 修复只能做在前端。"
+		return " Note: the URL fragment is not sent to the server, so WAF and server logs can neither block nor record this attack; the fix must be in the frontend."
 	}
 }
 

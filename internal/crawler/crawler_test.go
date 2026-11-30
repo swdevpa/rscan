@@ -83,7 +83,7 @@ func TestCrawlerFindsPostForm(t *testing.T) {
 		switch p.Name {
 		case "text":
 			text = true
-			if p.Original != "说点什么" {
+			if p.Original != "Say something" {
 				t.Errorf("textarea 的默认值应被保留, 实际 %q", p.Original)
 			}
 		case "author":

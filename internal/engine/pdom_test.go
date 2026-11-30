@@ -51,11 +51,11 @@ func TestParallelDOMNotApplicableReasons(t *testing.T) {
 		browser *verify.Browser
 		want    string
 	}{
-		{"没浏览器", Options{ParallelDOM: true}, nil, nil, nil, "没有可用的浏览器或已关闭 DOM 检测"},
-		{"关了 DOM 检测", Options{ParallelDOM: true}, func(c *config.Config) { c.EnableDOM = false }, ver, b, "没有可用的浏览器或已关闭 DOM 检测"},
-		{"顺序模式", Options{ParallelDOM: true, Sequential: true}, nil, ver, b, "已选择抓完再测 (顺序模式)"},
-		{"验证模式", Options{ParallelDOM: true, Confirm: true}, nil, ver, b, "验证模式 (--confirm) 不并行"},
-		{"标签页只有一个", Options{ParallelDOM: true}, func(c *config.Config) { c.BrowserPool = 1 }, ver, b, "浏览器标签页数只有 1, 没有可让出的空位"},
+		{"没浏览器", Options{ParallelDOM: true}, nil, nil, nil, "no browser available or DOM testing is off"},
+		{"关了 DOM 检测", Options{ParallelDOM: true}, func(c *config.Config) { c.EnableDOM = false }, ver, b, "no browser available or DOM testing is off"},
+		{"顺序模式", Options{ParallelDOM: true, Sequential: true}, nil, ver, b, "test after crawl was chosen (sequential mode)"},
+		{"验证模式", Options{ParallelDOM: true, Confirm: true}, nil, ver, b, "confirm mode (--confirm) does not run in parallel"},
+		{"标签页只有一个", Options{ParallelDOM: true}, func(c *config.Config) { c.BrowserPool = 1 }, ver, b, "only 1 browser tab, no free slot to share"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestParallelDOMNotApplicableReasons(t *testing.T) {
 			if dom != nil || nc.enabled {
 				t.Fatal("不该启用, 也不该打开爬虫的完成页面登记")
 			}
-			if len(sink.logs) != 1 || !strings.HasPrefix(sink.logs[0], "并行 DOM 未启用: "+c.want+", 按默认流程执行") {
+			if len(sink.logs) != 1 || !strings.HasPrefix(sink.logs[0], "Parallel DOM not enabled: "+c.want+", using the default flow") {
 				t.Fatalf("应当恰好一行原因: %q", sink.logs)
 			}
 		})

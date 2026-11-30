@@ -85,7 +85,7 @@ func TestEchoOnlyPageIsNotTemplateInjection(t *testing.T) {
 	sc.ScanDOM(ctx, BuildDOMTargets(cw.Pages(), cw.Points(), cw.ScriptParams(), cw.MessageHandlers()))
 
 	for _, f := range sc.Findings() {
-		if strings.Contains(f.Param, "模板") {
+		if strings.Contains(f.Param, "template") {
 			t.Errorf("纯文本回显被误报成模板注入:\n  地址 %s\n  载荷 %s\n  证据 %s",
 				f.URL, f.Payload, f.Evidence)
 		}

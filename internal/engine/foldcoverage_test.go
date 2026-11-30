@@ -72,13 +72,13 @@ func TestRouteFoldIsReportedButIsNotATruncation(t *testing.T) {
 	sink := &memSink{}
 	reportFolds(cw, sink)
 	got := sink.joined()
-	if !strings.Contains(got, "取值路由") || !strings.Contains(got, "照常检测") {
+	if !strings.Contains(got, "value routes") || !strings.Contains(got, "still tested") {
 		t.Errorf("日志要交代折叠了多少、参数仍会检测: %s", got)
 	}
 	// 也不该出现在"被上限截断"的那一段里。
 	sink2 := &memSink{}
 	reportCaps(cfg, cw, 0, sink2)
-	if strings.Contains(sink2.joined(), "取值路由") {
+	if strings.Contains(sink2.joined(), "value routes") {
 		t.Errorf("折叠不该混进截断汇总: %s", sink2.joined())
 	}
 }

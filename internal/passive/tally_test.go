@@ -89,7 +89,7 @@ func TestSourcesSucceedButEmptyIsNotAFailure(t *testing.T) {
 func TestPartialFailureIsReportedAsDegraded(t *testing.T) {
 	res := collectWith(t, []Source{
 		fakeSource{name: "好的", urls: []string{"https://example.com/a"}},
-		fakeSource{name: "坏的", err: errors.New("状态码 503")},
+		fakeSource{name: "坏的", err: errors.New("status code 503")},
 	}, nil)
 
 	if res.URL.AllFailed() {
@@ -110,7 +110,7 @@ func TestPartialFailureIsReportedAsDegraded(t *testing.T) {
 func TestURLAndSubTalliesAreSeparate(t *testing.T) {
 	res := collectWith(t,
 		[]Source{fakeSource{name: "地址源", urls: []string{"https://example.com/a"}}},
-		[]Source{fakeSource{name: "子域源", err: errors.New("状态码 502")}},
+		[]Source{fakeSource{name: "子域源", err: errors.New("status code 502")}},
 	)
 
 	if res.URL.Failed != 0 {

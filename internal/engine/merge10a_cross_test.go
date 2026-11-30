@@ -89,7 +89,7 @@ func TestMergedDefaultsAndRaisedCapsEndToEnd(t *testing.T) {
 	if cov.CapAdvice == nil || cov.CapAdvice.Deep == nil || cov.CapAdvice.Deep.OverHost != 11 {
 		t.Errorf("RL3F 的分账: 默认撞顶时应有深挖建议: %+v", cov.CapAdvice)
 	}
-	if !strings.Contains(sink.joined(), "深挖配额") {
+	if !strings.Contains(sink.joined(), "deep-fetch quota") {
 		t.Errorf("默认撞顶的日志里应点名深挖配额:\n%s", sink.joined())
 	}
 

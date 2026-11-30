@@ -16,11 +16,11 @@ func TestCapFlagsAreRegisteredWithZeroDefaults(t *testing.T) {
 		name string
 		want []string // 帮助文字里必须出现的内容: 默认值 / 最大值
 	}{
-		{"deep-fetches", []string{"0 表示按 --max-requests 自动", "5000"}},
-		{"deep-per-host", []string{"默认 30", "500"}},
-		{"sitemap-entries", []string{"默认 500", "50000"}},
-		{"host-entries", []string{"默认 15", "200"}},
-		{"host-entries-total", []string{"默认 300", "5000"}},
+		{"deep-fetches", []string{"0 derives it from --max-requests", "5000"}},
+		{"deep-per-host", []string{"the default 30", "500"}},
+		{"sitemap-entries", []string{"the default 500", "50000"}},
+		{"host-entries", []string{"the default 15", "200"}},
+		{"host-entries-total", []string{"the default 300", "5000"}},
 	} {
 		fl := fs.Lookup(c.name)
 		if fl == nil {
@@ -81,7 +81,7 @@ func TestCapFlagsAreValidatedBeforeScanning(t *testing.T) {
 		{"站点入口", flags{sitemapEntries: 50001}, []string{"--sitemap-entries", "50000"}},
 		{"每主机入口", flags{hostEntries: 201}, []string{"--host-entries", "200"}},
 		{"合计入口", flags{hostEntriesTotal: 5001}, []string{"--host-entries-total", "5000"}},
-		{"负数", flags{deepPerHost: -3}, []string{"负数"}},
+		{"负数", flags{deepPerHost: -3}, []string{"must not be negative"}},
 	} {
 		f := c.f
 		_, err := buildConfig([]string{"https://a.example/"}, &f)

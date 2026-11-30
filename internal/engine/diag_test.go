@@ -75,17 +75,17 @@ func TestEntryRedirectToOutOfScopeHostIsNotACleanVerdict(t *testing.T) {
 		t.Error("只抓到一个跳转页的扫描不能被当作可信的干净结论")
 	}
 	w := rep.Warning()
-	for _, want := range []string{"127.0.0.2", "302", "超出作用域", "--scope"} {
+	for _, want := range []string{"127.0.0.2", "302", "out of scope", "--scope"} {
 		if !strings.Contains(w, want) {
 			t.Errorf("警告里应当点名 %q:\n%s", want, w)
 		}
 	}
 	var buf bytes.Buffer
 	rep.WriteText(&buf)
-	if strings.Contains(buf.String(), "未发现 XSS 漏洞") {
+	if strings.Contains(buf.String(), "no vulnerabilities found") {
 		t.Errorf("文本报告不该写\"未发现 XSS 漏洞\":\n%s", buf.String())
 	}
-	if !strings.Contains(buf.String(), "没有得到有效结果") {
+	if !strings.Contains(buf.String(), "No usable results") {
 		t.Errorf("文本报告应当说没有得到有效结果:\n%s", buf.String())
 	}
 	// 退化的扫描: 命令行 JSON 带上账目, 入口落点在里面。
@@ -117,7 +117,7 @@ func TestClosedPortScanNamesTheFailureClass(t *testing.T) {
 		t.Errorf("每类失败要有计数和例子: %+v", d.Fetch.Errors[0])
 	}
 	w := rep.Warning()
-	if !strings.Contains(w, "一个页面都没抓到") || !strings.Contains(w, "连接被拒绝") || !strings.Contains(w, "refused") {
+	if !strings.Contains(w, "not a single page was crawled") || !strings.Contains(w, "connection refused") || !strings.Contains(w, "refused") {
 		t.Errorf("0 页警告应当点名主要失败原因:\n%s", w)
 	}
 	if rep.Trustworthy() {
@@ -125,7 +125,7 @@ func TestClosedPortScanNamesTheFailureClass(t *testing.T) {
 	}
 }
 
-// 真有一个只有一页的静态站点: 诚实地给出"只抓到入口页"的提示, 而不是说"未发现漏洞"。
+// 真有一个只有一页的静态站点: 诚实地给出"only the entry page was crawled"的提示, 而不是说"未发现漏洞"。
 func TestSingleStaticPageGetsTheEntryOnlyWarning(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -138,7 +138,7 @@ func TestSingleStaticPageGetsTheEntryOnlyWarning(t *testing.T) {
 	t.Cleanup(srv.Close)
 	res, _ := diagRun(t, srv.URL+"/", nil, Options{})
 	rep := res.Report
-	if rep.Trustworthy() || !strings.Contains(rep.Warning(), "只抓到入口页") {
+	if rep.Trustworthy() || !strings.Contains(rep.Warning(), "only the entry page was crawled") {
 		t.Errorf("单页静态站点应当得到入口页提示: trustworthy=%v warning=%q", rep.Trustworthy(), rep.Warning())
 	}
 }
@@ -269,20 +269,20 @@ func TestReportLedgerLines(t *testing.T) {
 	reportLedger(d, 10, sink) // 失败 25% -> 退化, 抓取健康度也要说
 	out := sink.joined()
 	for _, want := range []string{
-		"说明: 页面抓取 20 次, 其中 5 次没有拿到响应: 超时 5 次",
-		"同模板折叠: 有 37 个地址", "GET h/post [id] 共 37 个", "http://h/post?id=9",
-		"站点链接到 9 个授权范围外的地址", "sso.example.net (7)",
-		"兄弟主机: app.example.com (4)", "--scope", "作用域不会自动放宽",
-		"3 个地址的主机在范围内", "命中破坏性关键字", "[logout]",
-		"还有 341 个已发现的地址排在队列里", "另有 5 个后到的种子",
-		"渲染了 12 个页面", "340 个请求", "不计入 --max-requests", "2 个跳转到站外的 3xx 页面",
+		"Note: 20 page fetches, 5 got no response: timeout 5",
+		"same-template folding: 37 URLs", "GET h/post [id] 37, e.g.", "http://h/post?id=9",
+		"the site links to 9 URLs outside the authorized scope", "sso.example.net (7)",
+		"same domain as the target: app.example.com (4)", "--scope", "the scope is not widened automatically",
+		"3 URLs have an in-scope host", "matched a destructive keyword", "[logout]",
+		"341 found URLs were still queued", "plus 5 late seeds",
+		"rendered 12 pages", "sent 340 requests", "do not count toward --max-requests", "2 3xx pages redirecting off-site",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("说明行里缺 %q\n%s", want, out)
 		}
 	}
 	for _, l := range sink.logs {
-		if l != "" && !strings.HasPrefix(l, "说明:") && !strings.HasPrefix(l, "      ") {
+		if l != "" && !strings.HasPrefix(l, "Note:") && !strings.HasPrefix(l, "      ") {
 			t.Errorf("说明行格式不对: %q", l)
 		}
 	}
@@ -294,7 +294,7 @@ func TestReportLedgerLines(t *testing.T) {
 		Crawl: &report.CrawlLedger{SigFolded: 4, SigFamilies: 1},
 	}
 	reportLedger(healthy, 50, quiet)
-	if strings.Contains(quiet.joined(), "页面抓取") || !strings.Contains(quiet.joined(), "同模板折叠") {
+	if strings.Contains(quiet.joined(), "page fetches") || !strings.Contains(quiet.joined(), "same-template folding") {
 		t.Errorf("健康的扫描只说折叠、不说抓取健康度:\n%s", quiet.joined())
 	}
 }
@@ -316,7 +316,7 @@ func TestSiblingHostHintNeverWidensScope(t *testing.T) {
 	if c == nil || c.OutOfScope != 1 || len(c.TopHosts) != 1 || c.TopHosts[0].Host != "127.0.0.2" {
 		t.Fatalf("站外链接应当记账: %+v", c)
 	}
-	if !strings.Contains(sink.joined(), "站点链接到 1 个授权范围外的地址") {
+	if !strings.Contains(sink.joined(), "the site links to 1 URLs outside the authorized scope") {
 		t.Errorf("说明行没有交代站外链接:\n%s", sink.joined())
 	}
 	if offHits != 0 {

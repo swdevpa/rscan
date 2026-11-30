@@ -148,7 +148,7 @@ func TestRedirectLimitAndBudgetUnchangedByCookies(t *testing.T) {
 
 	c := newTestClient(t, srv.URL+"/", func(cfg *config.Config) { cfg.Retries = 1 })
 	_, err := c.Do(t.Context(), &model.Request{Method: http.MethodGet, URL: srv.URL + "/loop"})
-	if err == nil || !strings.Contains(err.Error(), "重定向层数过多") {
+	if err == nil || !strings.Contains(err.Error(), "too many redirects") {
 		t.Fatalf("永不放行的跳转链应在层数上限处失败, 实际 err=%v", err)
 	}
 	// 2 次尝试 (Retries=1) × 每次 8 跳

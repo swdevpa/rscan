@@ -23,12 +23,12 @@ func newServeCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "serve",
-		Short: "启动本地 Web 界面",
-		Long: "在本机启动 rscan 的图形界面。\n\n" +
-			"扫描始终在这台机器上运行, 请求从你自己的 IP 发出 ——\n" +
-			"赏金项目常要求登记扫描来源 IP, 这一点托管式扫描做不到。\n\n" +
-			"服务只监听回环地址。要在别的机器上用, 请自己套一层 SSH 隧道,\n" +
-			"不要把端口直接敞开: 扫描器能对任意目标发请求, 暴露出去等于开了个代理。",
+		Short: "Start the local web UI",
+		Long: "Starts the rscan web UI on this machine.\n\n" +
+			"Scans always run on this machine and requests go out from your own IP -\n" +
+			"bug bounty programs often require you to register your scanning IP, which hosted scanners cannot do.\n\n" +
+			"The server listens on the loopback address only. To use it from another machine, set up an SSH tunnel;\n" +
+			"do not expose the port directly: the scanner can send requests to any target, so exposing it is like running an open proxy.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -41,21 +41,21 @@ func newServeCmd() *cobra.Command {
 			// 攒多了能把 C 盘占满。启动时后台清掉没有浏览器占用的, 不拖慢启动。
 			go func() {
 				if n := verify.SweepStaleProfiles(); n > 0 {
-					fmt.Fprintf(os.Stderr, "已清理 %d 个残留的浏览器临时目录\n", n)
+					fmt.Fprintf(os.Stderr, "Removed %d leftover browser temp directories\n", n)
 				}
 			}()
 
 			ln, err := web.Listen(port)
 			if err != nil {
-				return fmt.Errorf("监听 %d 端口失败: %w", port, err)
+				return fmt.Errorf("listen on port %d: %w", port, err)
 			}
 			addr := fmt.Sprintf("http://127.0.0.1:%d/?token=%s",
 				ln.Addr().(*net.TCPAddr).Port, srv.Token())
 
-			fmt.Fprintf(os.Stderr, "rscan 界面已启动\n\n  %s\n\n", addr)
-			fmt.Fprintf(os.Stderr, "数据目录: %s\n", dataDir)
-			fmt.Fprintf(os.Stderr, "内存上限: %s (--mem-limit 可调)\n", formatSize(memLimitInEffect))
-			fmt.Fprintf(os.Stderr, "按 Ctrl+C 结束。\n\n")
+			fmt.Fprintf(os.Stderr, "rscan UI started\n\n  %s\n\n", addr)
+			fmt.Fprintf(os.Stderr, "Data directory: %s\n", dataDir)
+			fmt.Fprintf(os.Stderr, "Memory limit: %s (change with --mem-limit)\n", formatSize(memLimitInEffect))
+			fmt.Fprintf(os.Stderr, "Press Ctrl+C to stop.\n\n")
 
 			if !noOpen {
 				// 打不开浏览器不是致命问题, 地址已经印在上面了。
@@ -72,9 +72,9 @@ func newServeCmd() *cobra.Command {
 			return hs.Serve(ln)
 		},
 	}
-	cmd.Flags().IntVar(&port, "port", 7317, "监听端口, 0 表示自动挑一个")
-	cmd.Flags().BoolVar(&noOpen, "no-open", false, "不自动打开浏览器")
-	cmd.Flags().StringVar(&dataDir, "data-dir", "", "历史与授权的存放目录")
+	cmd.Flags().IntVar(&port, "port", 7317, "port to listen on, 0 picks one automatically")
+	cmd.Flags().BoolVar(&noOpen, "no-open", false, "do not open the browser automatically")
+	cmd.Flags().StringVar(&dataDir, "data-dir", "", "directory for scan history and authorizations")
 	return cmd
 }
 

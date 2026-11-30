@@ -77,7 +77,7 @@ const EchoCase = "/dom/echohash"
 
 // domPage 生成一个 DOM 测试页。
 func domPage(title, script string) string {
-	return page(title, `<div id="out">加载中</div><script>`+script+`</script>`)
+	return page(title, `<div id="out">Loading</div><script>`+script+`</script>`)
 }
 
 // registerEchoBait 挂上模板注入的误报诱饵页。
@@ -91,7 +91,7 @@ func domPage(title, script string) string {
 // vibe.example.com 就是这么被误报成"已确认执行"的, 换成弹窗载荷根本不弹。
 func registerEchoBait(mux *http.ServeMux) {
 	mux.HandleFunc(EchoCase, func(w http.ResponseWriter, r *http.Request) {
-		writeHTML(w, page("纯文本回显", `<div data-v-app><div id="out">加载中</div></div>`+
+		writeHTML(w, page("Plain text echo", `<div data-v-app><div id="out">Loading</div></div>`+
 			`<script>document.getElementById('out').textContent = `+
 			`decodeURIComponent(location.hash.slice(1));</script>`))
 	})
@@ -181,7 +181,7 @@ func registerDOM(mux *http.ServeMux) {
 	for path, script := range pages {
 		p, sc := path, script
 		mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
-			writeHTML(w, domPage("DOM 测试 "+p, sc))
+			writeHTML(w, domPage("DOM test "+p, sc))
 		})
 	}
 }

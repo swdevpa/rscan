@@ -140,7 +140,7 @@ func (c *Crawler) mineBodyText(base *url.URL, resp *httpx.Response) []string {
 		out = append(out, abs)
 	}
 	if len(out) > 0 || len(endpoints) > 0 {
-		c.Log("接口响应 %s: 读出 %d 条地址, %d 个端点",
+		c.Log("API response %s: %d URLs, %d endpoints",
 			shortenURL(resp.URL), len(out), len(endpoints))
 	}
 	return out

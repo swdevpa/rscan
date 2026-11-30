@@ -129,10 +129,10 @@ func waybackNumPages(ctx context.Context, c *http.Client, scope string) (int, er
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(body))
 	if err != nil {
-		return 0, fmt.Errorf("页数不是数字: %q", firstLine(body))
+		return 0, fmt.Errorf("page count is not a number: %q", firstLine(body))
 	}
 	if n < 0 {
-		return 0, fmt.Errorf("页数为负: %d", n)
+		return 0, fmt.Errorf("page count is negative: %d", n)
 	}
 	return n, nil
 }
@@ -252,7 +252,7 @@ func waybackSampled(ctx context.Context, c *http.Client, scope string, pages int
 
 	// 一页都没取成: 这是失败, 不是"没有记录"。
 	if len(out) == 0 && failed > 0 {
-		return nil, fmt.Errorf("抽取的 %d 页全部失败, 首个错误: %w", failed, firstErr)
+		return nil, fmt.Errorf("all %d sampled pages failed, first error: %w", failed, firstErr)
 	}
 	return out, nil
 }
@@ -382,14 +382,14 @@ func (commonCrawl) fetchFromIndexFiles(ctx context.Context, c *http.Client, doma
 func (commonCrawl) fetchFromQueryAPI(ctx context.Context, c *http.Client, domain string) ([]string, error) {
 	info, err := getText(ctx, c, "https://index.commoncrawl.org/collinfo.json")
 	if err != nil {
-		return nil, fmt.Errorf("取索引列表失败: %w", err)
+		return nil, fmt.Errorf("fetch index list: %w", err)
 	}
 	var colls []struct {
 		ID     string `json:"id"`
 		CDXAPI string `json:"cdx-api"`
 	}
 	if err := json.Unmarshal([]byte(info), &colls); err != nil {
-		return nil, fmt.Errorf("索引列表解析失败: %w", err)
+		return nil, fmt.Errorf("parse index list: %w", err)
 	}
 
 	var out []string
@@ -425,7 +425,7 @@ func (commonCrawl) fetchFromQueryAPI(ctx context.Context, c *http.Client, domain
 		}
 	}
 	if len(out) == 0 && len(colls) > 0 {
-		return nil, fmt.Errorf("索引可达但没有该域名的记录")
+		return nil, fmt.Errorf("index reachable but has no records for this domain")
 	}
 	return out, nil
 }

@@ -493,13 +493,13 @@ func (r *Report) HasBlocking(min model.Severity) bool {
 
 // WriteText 把结果以紧凑的文本形式写到终端。
 func (r *Report) WriteText(w io.Writer) {
-	fmt.Fprintf(w, "\n扫描完成, 耗时 %s\n", r.Duration)
-	fmt.Fprintf(w, "  请求总数 %d  页面 %d  端点 %d  注入点 %d\n",
+	fmt.Fprintf(w, "\nscan finished in %s\n", r.Duration)
+	fmt.Fprintf(w, "  requests %d  pages %d  endpoints %d  injection points %d\n",
 		r.Summary.Requests, r.Summary.Pages, r.Summary.Endpoints, r.Summary.InjectionPoints)
 	if len(r.Techs) > 0 {
-		fmt.Fprintf(w, "  识别到的技术: %s\n", strings.Join(SortedKeys2(r.Techs), ", "))
+		fmt.Fprintf(w, "  fingerprint: %s\n", strings.Join(SortedKeys2(r.Techs), ", "))
 	}
-	fmt.Fprintf(w, "  存在回显 %d 个, 其中防护有效 %d 个; 发出 payload %d 条, 浏览器验证 %d 次\n",
+	fmt.Fprintf(w, "  reflected %d, of which %d reflected but encoded; payloads sent %d, browser checks %d\n",
 		r.Summary.ReflectedPoints, r.Summary.ProtectedPoints,
 		r.Summary.PayloadsSent, r.Summary.BrowserChecks)
 
@@ -515,17 +515,17 @@ func (r *Report) WriteText(w io.Writer) {
 		if r.Trustworthy() {
 			if note != "" {
 				// 撞过限速但缺口不大: 结论仍然可信, 只是不能印一句干巴巴的「未发现」。
-				fmt.Fprintf(w, "\n未发现 XSS 漏洞 (被限速、没能判断的部分除外, 见上面的说明)。\n")
+				fmt.Fprintf(w, "\nNo vulnerabilities found (except for the rate limited parts that could not be checked, see the note above).\n")
 			} else {
-				fmt.Fprintf(w, "\n未发现 XSS 漏洞。\n")
+				fmt.Fprintf(w, "\nNo vulnerabilities found.\n")
 			}
 		} else {
-			fmt.Fprintf(w, "\n没有得到有效结果。上面的问题不解决, 这次扫描说明不了任何事情。\n")
+			fmt.Fprintf(w, "\nNo usable results. Until the problem above is fixed, this scan proves nothing.\n")
 		}
 		return
 	}
 
-	fmt.Fprintf(w, "\n共发现 %d 个漏洞:", len(r.Findings))
+	fmt.Fprintf(w, "\n%d findings:", len(r.Findings))
 	for _, sev := range []model.Severity{model.SevCritical, model.SevHigh, model.SevMedium, model.SevLow} {
 		if n := r.Summary.BySeverity[string(sev)]; n > 0 {
 			fmt.Fprintf(w, "  %s %d", severityLabel(sev), n)
@@ -535,10 +535,10 @@ func (r *Report) WriteText(w io.Writer) {
 
 	for i, f := range r.Findings {
 		fmt.Fprintf(w, "\n%d. [%s / %s] %s\n", i+1, severityLabel(f.Severity), kindLabel(f.Kind), f.URL)
-		fmt.Fprintf(w, "   参数: %s (%s)   上下文: %s   置信度: %s\n",
+		fmt.Fprintf(w, "   parameter: %s (%s)   context: %s   confidence: %s\n",
 			f.Param, locationLabel(f.Location), contextLabel(f.Context), confidenceLabel(f.Confidence))
 		if f.TriggerURL != "" && f.TriggerURL != f.URL {
-			fmt.Fprintf(w, "   触发页面: %s\n", f.TriggerURL)
+			fmt.Fprintf(w, "   trigger page: %s\n", f.TriggerURL)
 		}
 
 		// 跨主机重定向必须写出来。
@@ -547,30 +547,30 @@ func (r *Report) WriteText(w io.Writer) {
 		// 那边观测到的。不写清楚的话, 照着这份报告提赏金会提错项目 ——
 		// 实测 blogs.bing.com 的一篇文章就 301 到了 azure.microsoft.com。
 		if f.FinalURL != "" {
-			fmt.Fprintf(w, "   注意: 该地址跳转到了另一个主机, 问题实际出在: %s\n", f.FinalURL)
+			fmt.Fprintf(w, "   Note: this URL redirects to another host; the issue is actually at: %s\n", f.FinalURL)
 		}
 		if f.DOMSink != "" {
-			fmt.Fprintf(w, "   数据流: %s -> %s\n", f.DOMSource, f.DOMSink)
+			fmt.Fprintf(w, "   data flow: %s -> %s\n", f.DOMSource, f.DOMSink)
 		}
 		if f.Kept != "" {
-			fmt.Fprintf(w, "   存活字符: %s\n", f.Kept)
+			fmt.Fprintf(w, "   surviving characters: %s\n", f.Kept)
 		}
 		if f.Filtered != "" {
-			fmt.Fprintf(w, "   被过滤:   %s\n", f.Filtered)
+			fmt.Fprintf(w, "   filtered: %s\n", f.Filtered)
 		}
 		if f.Payload != "" {
-			fmt.Fprintf(w, "   已验证载荷: %s\n", truncate(f.Payload, 120))
+			fmt.Fprintf(w, "   verified payload: %s\n", truncate(f.Payload, 120))
 		}
 		if len(f.Suggested) > 0 {
-			fmt.Fprintf(w, "   建议手工验证 (扫描器并未发送):\n")
+			fmt.Fprintf(w, "   Suggested for manual verification (not sent by the scanner):\n")
 			for _, sg := range f.Suggested {
 				fmt.Fprintf(w, "     %s\n", truncate(sg, 110))
 			}
 		}
 		if f.ProbeURL != "" {
-			fmt.Fprintf(w, "   探针地址: %s\n", truncate(f.ProbeURL, 160))
+			fmt.Fprintf(w, "   probe URL: %s\n", truncate(f.ProbeURL, 160))
 		}
-		fmt.Fprintf(w, "   修复: %s\n", f.Remediation)
+		fmt.Fprintf(w, "   fix: %s\n", f.Remediation)
 	}
 	fmt.Fprintln(w)
 }
@@ -590,25 +590,25 @@ func truncate(s string, n int) string {
 func severityLabel(s model.Severity) string {
 	switch s {
 	case model.SevCritical:
-		return "严重"
+		return "Critical"
 	case model.SevHigh:
-		return "高危"
+		return "High"
 	case model.SevMedium:
-		return "中危"
+		return "Medium"
 	case model.SevLow:
-		return "低危"
+		return "Low"
 	}
-	return "提示"
+	return "Info"
 }
 
 func kindLabel(k model.XSSKind) string {
 	switch k {
 	case model.KindReflected:
-		return "反射型"
+		return "Reflected"
 	case model.KindStored:
-		return "存储型"
+		return "Stored"
 	case model.KindDOM:
-		return "DOM 型"
+		return "DOM-based"
 	}
 	return string(k)
 }
@@ -616,13 +616,13 @@ func kindLabel(k model.XSSKind) string {
 func confidenceLabel(c model.Confidence) string {
 	switch c {
 	case model.ConfConfirmed:
-		return "已确认执行"
+		return "confirmed"
 	case model.ConfProbable:
-		return "很可能"
+		return "probable"
 	case model.ConfInjectable:
-		return "可注入 (未打载荷)"
+		return "injectable (no payload sent)"
 	case model.ConfPossible:
-		return "存疑"
+		return "possible"
 	}
 	return string(c)
 }
@@ -635,15 +635,15 @@ func confidenceLabel(c model.Confidence) string {
 // 怀疑提交者有没有搞清楚状况。
 func locationLabel(l model.ParamLocation) string {
 	m := map[model.ParamLocation]string{
-		model.LocQuery:    "查询参数",
-		model.LocForm:     "表单字段",
-		model.LocJSON:     "JSON 字段",
-		model.LocMulti:    "multipart 字段",
-		model.LocHeader:   "请求头",
-		model.LocCookie:   "Cookie",
-		model.LocPath:     "路径",
-		model.LocFragment: "URL 片段",
-		model.LocBrowser:  "浏览器端输入源",
+		model.LocQuery:    "query parameter",
+		model.LocForm:     "form field",
+		model.LocJSON:     "JSON field",
+		model.LocMulti:    "multipart field",
+		model.LocHeader:   "request header",
+		model.LocCookie:   "cookie",
+		model.LocPath:     "path",
+		model.LocFragment: "URL fragment",
+		model.LocBrowser:  "browser-side source",
 	}
 	if v, ok := m[l]; ok {
 		return v
@@ -653,24 +653,24 @@ func locationLabel(l model.ParamLocation) string {
 
 func contextLabel(c model.Context) string {
 	m := map[model.Context]string{
-		model.CtxHTMLText:      "HTML 文本",
-		model.CtxHTMLComment:   "HTML 注释",
-		model.CtxAttrDouble:    "双引号属性",
-		model.CtxAttrSingle:    "单引号属性",
-		model.CtxAttrUnquoted:  "无引号属性",
-		model.CtxAttrName:      "属性名",
-		model.CtxTagName:       "标签名",
-		model.CtxURLAttr:       "URL 属性",
-		model.CtxEventHandler:  "事件处理器",
-		model.CtxScriptString:  "脚本字符串",
-		model.CtxScriptTmpl:    "模板字符串",
-		model.CtxScriptRegex:   "正则字面量",
-		model.CtxScriptBlock:   "脚本代码块",
-		model.CtxScriptComment: "脚本注释",
-		model.CtxScriptData:    "脚本数据块 (不执行)",
-		model.CtxStyleBlock:    "样式块",
-		model.CtxRCDATA:        "原文区",
-		model.CtxUnknown:       "前端渲染",
+		model.CtxHTMLText:      "HTML text",
+		model.CtxHTMLComment:   "HTML comment",
+		model.CtxAttrDouble:    "double-quoted attribute",
+		model.CtxAttrSingle:    "single-quoted attribute",
+		model.CtxAttrUnquoted:  "unquoted attribute",
+		model.CtxAttrName:      "attribute name",
+		model.CtxTagName:       "tag name",
+		model.CtxURLAttr:       "URL attribute",
+		model.CtxEventHandler:  "event handler",
+		model.CtxScriptString:  "JS string",
+		model.CtxScriptTmpl:    "template literal",
+		model.CtxScriptRegex:   "regex literal",
+		model.CtxScriptBlock:   "script block",
+		model.CtxScriptComment: "script comment",
+		model.CtxScriptData:    "script data block (not executed)",
+		model.CtxStyleBlock:    "style",
+		model.CtxRCDATA:        "RCDATA",
+		model.CtxUnknown:       "client-side render",
 	}
 	if v, ok := m[c]; ok {
 		return v
@@ -731,25 +731,25 @@ func (r *Report) Warning() string {
 		(s.Blocked == 0 || s.rateLimitDominates()):
 		// 一个页面都没取到、而且目标在限速 (HTTP 429): 原因是限速, 不是目标不可达, 也不是被防护设备盯上了 ——
 		// 别把使用者引到错的方向。又短又没标题的 429 也会被判成「被拦」, 所以这一条排在「被拦」前面。
-		return "扫描未能进行: 一个页面都没取到, 目标在限速 (HTTP 429), 不是目标不可达。\n" + s.Coverage.RateLimitText()
+		return "Scan could not run: not a single page was fetched because the target is rate limiting (HTTP 429), not because it is unreachable.\n" + s.Coverage.RateLimitText()
 	case s.Blocked > 0 && s.Pages == 0:
-		return fmt.Sprintf("扫描未能进行: %d 个请求被目标的防护设备拦截, 一个页面都没抓到。\n"+
-			"  这不是『目标很安全』, 而是『扫描器没被放进门』。\n"+
-			"  可尝试: 降低速率 --rate 2, 补充有效登录态 --cookie, 或改从被允许的来源 IP 发起。", s.Blocked)
+		return fmt.Sprintf("Scan could not run: %d requests were blocked by WAF and not a single page was crawled.\n"+
+			"  This is not \"the target is secure\" but \"the scanner was not let in\".\n"+
+			"  Try: lower the rate with --rate 2, add a valid session with --cookie, or scan from an allowed source IP.", s.Blocked)
 	case s.Blocked > 0:
-		return fmt.Sprintf("注意: %d 个请求被目标的防护设备拦截, 被拦的部分等于没有扫描。\n"+
-			"  本次结果只覆盖了能正常访问的部分, 不能据此认为其余部分没有问题。", s.Blocked)
+		return fmt.Sprintf("Note: %d requests were blocked by WAF; the blocked parts were not scanned.\n"+
+			"  These results cover only the parts that could be reached; do not assume the rest is safe.", s.Blocked)
 	case s.Pages == 0:
-		return "扫描未能进行: 一个页面都没抓到。请确认目标可达, 以及作用域配置是否正确。" + noPageCause(s.Diagnostics)
+		return "Scan could not run: not a single page was crawled. Check that the target is reachable and that the scope is correct." + noPageCause(s.Diagnostics)
 	case s.rateLimitLarge():
 		// 因目标限速没看到的部分占比大 (见 rateLimitLarge): 单独点出来, 并且 Trustworthy 为假。
 		return s.Coverage.RateLimitText()
 	case s.entryOnly():
 		return s.entryOnlyWarning()
 	case s.InjectionPoints == 0:
-		return fmt.Sprintf("注意: 抓到了 %d 个页面, 但没有发现任何可注入的参数。\n"+
-			"  目标可能是纯静态站点, 也可能入口藏在前端脚本里爬虫没能发现。\n"+
-			"  可尝试: 提高深度 --depth 5, 或用 --url-file 直接喂入已知的 URL 列表。", s.Pages)
+		return fmt.Sprintf("Note: %d pages were crawled, but no parameter to inject into was found.\n"+
+			"  The target may be a purely static site, or its endpoints are hidden in client-side scripts the crawler did not find.\n"+
+			"  Try: raise the depth with --depth 5, or feed a list of known URLs with --url-file.", s.Pages)
 	}
 	return ""
 }
@@ -774,14 +774,14 @@ func (s Summary) entryOnlyWarning() string {
 		return msg
 	}
 	if c := s.Coverage; c != nil && (c.PagesCapped > 0 || c.DepthCapped > 0) {
-		return "注意: 抓取在入口页就被上限截断了, 结论只覆盖了入口这一页。\n" +
-			"  按覆盖说明里的提示调大对应的上限 (--max-pages / --depth) 再扫。"
+		return "Note: the crawl was cut off by a limit at the entry page; the result covers only that one page.\n" +
+			"  Raise the limit named in the coverage note (--max-pages / --depth) and scan again."
 	}
-	return "注意: 只抓到入口页, 一条链接都没引出来, 也没有任何带参数的端点。\n" +
-		"  这是纯接口主机的典型形态 —— 根目录不返回内容, 接口由别处的前端调用,\n" +
-		"  自身不对外链出任何东西, 历史归档里也留不下足迹。加大深度没有用。\n" +
-		"  可尝试: --url-file 直接喂入已知的接口地址; 或加 --scope \"*.主域\",\n" +
-		"  把调用它的兄弟子域一并纳入, 从那些站点的前端脚本里挖出接口路径。"
+	return "Note: only the entry page was crawled; it yielded no links and no endpoint with parameters.\n" +
+		"  This is typical of an API-only host: the root returns no content, the API is called by a front end hosted elsewhere,\n" +
+		"  it links to nothing and leaves no trace in web archives. Raising the depth will not help.\n" +
+		"  Try: feed known API URLs with --url-file, or add --scope \"*.<parent domain>\"\n" +
+		"  to include the sibling subdomains that call it and extract API paths from their client-side scripts."
 }
 
 // stoppedCause: 扫描是被中断或被请求预算截断的 (而不是自然走完只剩入口页) 时返回说明, 否则返回空串。
@@ -791,12 +791,12 @@ func (s Summary) entryOnlyWarning() string {
 func (s Summary) stoppedCause() string {
 	var parts []string
 	if c := s.Diagnostics; c != nil && c.Crawl != nil && (c.Crawl.LeftoverAtStop > 0 || c.Crawl.LeftoverSeeds > 0) {
-		parts = append(parts, fmt.Sprintf("注意: 扫描在入口页之后就被中断了, 还有 %d 个已发现的地址排在队列里没来得及抓取,\n"+
-			"  结论只覆盖了入口这一页。这不是『站点没有问题』, 让扫描跑完再看。", c.Crawl.LeftoverAtStop))
+		parts = append(parts, fmt.Sprintf("Note: the scan was interrupted right after the entry page; %d discovered URLs were still queued and not crawled,\n"+
+			"  so the result covers only the entry page. This is not \"the site is fine\"; let the scan finish and check again.", c.Crawl.LeftoverAtStop))
 	}
 	if s.Coverage != nil && s.Coverage.BudgetExhausted {
-		parts = append(parts, "注意: 请求预算 (--max-requests) 已用尽, 扫描很可能是在入口页附近被它截断的,\n"+
-			"  结论只覆盖了入口这一页。这不是『站点没有问题』, 调大 --max-requests 重新扫描。")
+		parts = append(parts, "Note: the request budget (--max-requests) ran out; the scan was most likely cut off near the entry page,\n"+
+			"  so the result covers only the entry page. This is not \"the site is fine\"; raise --max-requests and scan again.")
 	}
 	return strings.Join(parts, "\n")
 }
@@ -809,22 +809,22 @@ func (s Summary) noUsablePageWarning() string {
 		if st.Count <= 0 {
 			continue
 		}
-		name := "被防护设备拦截"
+		name := "blocked by WAF"
 		if st.Bucket == bucketOffsiteRedirect {
-			name = "跳转到站外"
+			name = "redirected off-site"
 		}
-		mix = append(mix, fmt.Sprintf("%s %d 次", name, st.Count))
+		mix = append(mix, fmt.Sprintf("%s %d times", name, st.Count))
 	}
 	if d.Fetch.Failures > 0 {
-		mix = append(mix, fmt.Sprintf("没有拿到响应 %d 次", d.Fetch.Failures))
+		mix = append(mix, fmt.Sprintf("no response %d times", d.Fetch.Failures))
 	}
-	msg := fmt.Sprintf("注意: 抓到的 %d 个页面里没有一个是站点的正常页面 (%s), 扫描没有真正进入站点。\n"+
-		"  这不是『站点没有问题』, 而是扫描器没能进去 —— 站点里的页面一个都没扫过。",
+	msg := fmt.Sprintf("Note: none of the %d crawled pages is a normal page of the site (%s); the scan never really got into the site.\n"+
+		"  This is not \"the site is fine\"; the scanner never got in, and no page of the site was scanned.",
 		s.Pages, strings.Join(mix, ", "))
 	for _, e := range d.Entry {
 		if e.Redirect != "" {
-			msg += fmt.Sprintf("\n  入口 %d -> %s (超出作用域)。如果 %s 在授权范围内, 加 --scope \"%s\" 重新扫描; 若是单点登录, 还需要提供登录态 --cookie。\n"+
-				"  (入口: %s)", e.Status, e.Redirect, e.Redirect, e.Redirect, truncate(e.URL, 120))
+			msg += fmt.Sprintf("\n  Entry %d -> %s (out of scope). If %s is in your authorized scope, add --scope \"%s\" and scan again; for single sign-on also provide a session with --cookie.\n"+
+				"  (entry: %s)", e.Status, e.Redirect, e.Redirect, e.Redirect, truncate(e.URL, 120))
 			break
 		}
 	}
@@ -838,42 +838,42 @@ func (s Summary) noUsablePageWarning() string {
 func errClassLabel(c string) string {
 	switch c {
 	case ErrClassDNS:
-		return "域名解析失败 (dns)"
+		return "DNS lookup failed (dns)"
 	case ErrClassRefused:
-		return "连接被拒绝 (refused)"
+		return "connection refused (refused)"
 	case ErrClassReset:
-		return "连接被对方重置 (reset)"
+		return "connection reset by peer (reset)"
 	case ErrClassTimeout:
-		return "连接或响应超时 (timeout)"
+		return "connection or response timed out (timeout)"
 	case ErrClassTLS:
-		return "TLS 握手失败 (tls)"
+		return "TLS handshake failed (tls)"
 	case ErrClassBudget:
-		return "请求预算已用尽 (budget)"
+		return "request budget used up (budget)"
 	case ErrClassSkippedScope:
-		return "入口地址不在作用域内 (skipped_scope)"
+		return "entry URL is out of scope (skipped_scope)"
 	case ErrClassSkippedDangerous:
-		return "入口地址命中了破坏性操作关键字 (skipped_dangerous)"
+		return "entry URL matches a destructive keyword (skipped_dangerous)"
 	}
-	return "其他网络错误 (other)"
+	return "other network error (other)"
 }
 
 // errClassAdvice 给每类失败一句下一步该做什么。
 func errClassAdvice(c string) string {
 	switch c {
 	case ErrClassDNS:
-		return "确认域名拼写, 以及这台机器的 DNS / 代理能解析它。"
+		return "Check the spelling of the domain and that this machine's DNS / proxy can resolve it."
 	case ErrClassRefused:
-		return "端口没开或被防火墙拒绝, 确认协议 (http / https) 和端口写对了。"
+		return "The port is closed or blocked by a firewall; check the scheme (http / https) and the port."
 	case ErrClassReset, ErrClassTimeout:
-		return "目标或它前面的防护设备断开了连接 / 没有响应, 可降低速率 --rate 2, 并确认来源 IP 没有被限制。"
+		return "The target or a WAF in front of it dropped the connection / did not respond. Lower the rate with --rate 2 and check that your source IP is not restricted."
 	case ErrClassTLS:
-		return "确认该端口说的是 https 还是 http。"
+		return "Check whether this port speaks https or http."
 	case ErrClassBudget:
-		return "请求预算在抓取前就用完了, 调大 --max-requests。"
+		return "The request budget ran out before the crawl; raise --max-requests."
 	case ErrClassSkippedScope:
-		return "检查 --scope / --exclude / --include 有没有把入口自己排除在外。"
+		return "Check whether --scope / --exclude / --include exclude the entry URL itself."
 	case ErrClassSkippedDangerous:
-		return "入口路径或查询串里带登出 / 删除一类的关键字, 按只读约定不会访问。"
+		return "The entry path or query contains a destructive keyword such as logout / delete, so it is not visited under the read-only rule."
 	}
 	return ""
 }
@@ -899,15 +899,15 @@ func noPageCause(d *Diagnostics) string {
 		fetched = true
 	}
 	if skipped != nil && !fetched {
-		return "\n  原因: " + errClassLabel(skipped.Class) + ", 所以一个请求都没发。\n  " + errClassAdvice(skipped.Class)
+		return "\n  Cause: " + errClassLabel(skipped.Class) + ", so not a single request was sent.\n  " + errClassAdvice(skipped.Class)
 	}
 	if d.Fetch == nil || len(d.Fetch.Errors) == 0 {
 		return ""
 	}
 	top := d.Fetch.Errors[0]
-	msg := fmt.Sprintf("\n  主要原因: %s, 共 %d 次", errClassLabel(top.Class), top.Count)
+	msg := fmt.Sprintf("\n  Main cause: %s, %d times", errClassLabel(top.Class), top.Count)
 	if top.Example != "" {
-		msg += "; 例如: " + truncate(top.Example, 160)
+		msg += "; e.g. " + truncate(top.Example, 160)
 	}
 	if a := errClassAdvice(top.Class); a != "" {
 		msg += "\n  " + a
@@ -922,32 +922,32 @@ func entryCause(d *Diagnostics) string {
 	}
 	for _, e := range d.Entry {
 		if e.Redirect != "" {
-			return fmt.Sprintf("注意: 入口 %d -> %s (超出作用域), 扫描没有进入站点, 只看到了一个跳转页。\n"+
-				"  这不是『站点没有问题』, 而是扫描器没能进去 —— 站点里的页面一个都没扫过。\n"+
-				"  如果 %s 在授权范围内, 加 --scope \"%s\" 重新扫描; 若是单点登录, 还需要提供登录态 --cookie。\n"+
-				"  (入口: %s)", e.Status, e.Redirect, e.Redirect, e.Redirect, truncate(e.URL, 120))
+			return fmt.Sprintf("Note: entry %d -> %s (out of scope); the scan never got into the site and saw only a redirect page.\n"+
+				"  This is not \"the site is fine\"; the scanner never got in, and no page of the site was scanned.\n"+
+				"  If %s is in your authorized scope, add --scope \"%s\" and scan again; for single sign-on also provide a session with --cookie.\n"+
+				"  (entry: %s)", e.Status, e.Redirect, e.Redirect, e.Redirect, truncate(e.URL, 120))
 		}
 	}
 	for _, e := range d.Entry {
 		if (e.Status == 401 || e.Status == 403) && !e.Blocked {
 			// 401 / 403 多半不是地址写错: 要么需要登录态, 要么被机器人防护 / WAF 按来源挡了
 			// (没被识别为拦截页的那种)。只劝"确认地址"会把人引到错的方向。
-			return fmt.Sprintf("注意: 入口返回 HTTP %d (拒绝访问), 没有可抓取的内容, 扫描只看到了这一页。\n"+
-				"  这不是『站点没有问题』。常见原因: 需要登录 —— 提供有效登录态 --cookie / --header; 或被机器人防护 / WAF 按来源或指纹挡了 ——\n"+
-				"  降低速率 --rate 2、换被允许的来源 IP; 也可能是入口地址本身写错了。\n"+
-				"  (入口: %s)", e.Status, truncate(e.URL, 120))
+			return fmt.Sprintf("Note: the entry returned HTTP %d (access denied); there was nothing to crawl and the scan saw only this page.\n"+
+				"  This is not \"the site is fine\". Common causes: login required - provide a valid session with --cookie / --header; or bot protection / a WAF blocked you by source or fingerprint -\n"+
+				"  lower the rate with --rate 2 and use an allowed source IP. The entry URL may also simply be wrong.\n"+
+				"  (entry: %s)", e.Status, truncate(e.URL, 120))
 		}
 		if e.Status >= 400 && !e.Blocked {
-			return fmt.Sprintf("注意: 入口返回 HTTP %d, 没有可抓取的内容, 扫描只看到了这一页错误页。\n"+
-				"  这不是『站点没有问题』。确认入口地址写对了, 或换一个能正常打开的页面作为起点 (--url-file 可以喂入多个)。\n"+
-				"  (入口: %s)", e.Status, truncate(e.URL, 120))
+			return fmt.Sprintf("Note: the entry returned HTTP %d; there was nothing to crawl and the scan saw only this error page.\n"+
+				"  This is not \"the site is fine\". Check the entry URL, or start from a page that opens normally (--url-file accepts several).\n"+
+				"  (entry: %s)", e.Status, truncate(e.URL, 120))
 		}
 	}
 	for _, e := range d.Entry {
 		if e.Status >= 300 && e.Status < 400 {
-			return fmt.Sprintf("注意: 入口返回 %d 跳转, 没有跟进去, 扫描只看到了一个跳转页。\n"+
-				"  这不是『站点没有问题』。确认入口地址写对了, 或直接用跳转后的地址作为起点。\n"+
-				"  (入口: %s)", e.Status, truncate(e.URL, 120))
+			return fmt.Sprintf("Note: the entry returned a %d redirect that was not followed; the scan saw only a redirect page.\n"+
+				"  This is not \"the site is fine\". Check the entry URL, or start from the redirect target directly.\n"+
+				"  (entry: %s)", e.Status, truncate(e.URL, 120))
 		}
 	}
 	return ""

@@ -460,7 +460,8 @@ const RESULT_MAP = {
 function pickLang() {
   const saved = localStorage.getItem('rscan_lang');
   if (saved === 'zh' || saved === 'en') return saved;
-  return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+  // This fork defaults to English; the switch in the sidebar still offers Chinese.
+  return 'en';
 }
 
 let LANG = pickLang();

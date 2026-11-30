@@ -13,7 +13,7 @@ import (
 func TestDeepAdviceTextCoversGlobalWhenOnlyHostBlocked(t *testing.T) {
 	d := &report.DeepAdvice{Limit: 120, HostShare: 30, OverHost: 30, NeedHost: 60, NeedGlobal: 150, MaxEffectiveGlobal: 5000}
 	text := strings.Join(deepAdviceLines(d), "\n")
-	for _, want := range []string{"--deep-fetches", "150", "--deep-per-host", "60", "挤掉"} {
+	for _, want := range []string{"--deep-fetches", "150", "--deep-per-host", "60", "pushes out"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("建议文字缺 %q:\n%s", want, text)
 		}
@@ -29,7 +29,7 @@ func TestDeepAdviceTextCoversGlobalWhenOnlyHostBlocked(t *testing.T) {
 func TestHostAdviceTextGivesTotalAndPagesLimit(t *testing.T) {
 	h := &report.HostEntriesAdvice{PerHost: 15, Total: 300, PerHostDropped: 900, NeedPerHost: 60, MaxEffectivePerHost: 25, NeedTotal: 500, MaxEffectiveTotal: 1200}
 	text := strings.Join(hostAdviceLines(h), "\n")
-	for _, want := range []string{"--host-entries", "60", "最多生效 25", "--pages-per-host", "--host-entries-total", "500"} {
+	for _, want := range []string{"--host-entries", "60", "at most 25 takes effect", "--pages-per-host", "--host-entries-total", "500"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("建议文字缺 %q:\n%s", want, text)
 		}

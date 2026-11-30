@@ -1,19 +1,19 @@
-seq-none requests=219 log=77d918aa29ea0364 crawl=9a34b2a5ed157ca9 pages=56:c00c9b172df07df2 points=74:76fd8d4e5fa98741 findings=20:683a78889445fe19
-seq-window-html requests=214 log=96c1d984869143d1 crawl=532e9ad9a2cff0bc pages=55:81e0d3d32b97bc86 points=71:eca7542035446697 findings=20:683a78889445fe19
-seq-window-short requests=180 log=c3adec8a4224f509 crawl=1f2e51ec547d4ebf pages=25:78eb9a9dac04ff17 points=69:9b0162f44620ff1a findings=20:683a78889445fe19
-seq-window-short requests=180 log=c3adec8a4224f509 crawl=50155000eb8ef469 pages=25:78eb9a9dac04ff17 points=69:9b0162f44620ff1a findings=20:683a78889445fe19
-seq-window-json requests=180 log=c3adec8a4224f509 crawl=50155000eb8ef469 pages=25:78eb9a9dac04ff17 points=69:9b0162f44620ff1a findings=20:683a78889445fe19
-seq-window-ra503 requests=214 log=96c1d984869143d1 crawl=532e9ad9a2cff0bc pages=55:81e0d3d32b97bc86 points=71:eca7542035446697 findings=20:683a78889445fe19
-seq-bucket-html requests=126 log=8f202d4dcab18184 crawl=cc844623a2c5b1a5 pages=48:0b32ccb1b933e9f5 points=61:fa80008a1e323a2d findings=9:d01ce873514d7bc5
-seq-perpath-html requests=184 log=0dfbbdcaf835c4c8 crawl=3927c0095f455bf5 pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=11:25c5dd4f0bd54fd9
-seq-perpath-short requests=173 log=97596478b930f2b4 crawl=0e9acf92d5ab7c60 pages=39:f62da127dabf0ad9 points=65:bc9c293bd2091c1f findings=11:25c5dd4f0bd54fd9
-seq-perpath-echo requests=204 log=bed070f9db579400 crawl=3927c0095f455bf5 pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=29:12d43159a3a95da6
+seq-none requests=219 log=b7431dfe23723b3c crawl=9a34b2a5ed157ca9 pages=56:c00c9b172df07df2 points=74:76fd8d4e5fa98741 findings=20:25344da68bc7c43c
+seq-window-html requests=214 log=eb392afcf50b6900 crawl=532e9ad9a2cff0bc pages=55:81e0d3d32b97bc86 points=71:eca7542035446697 findings=20:25344da68bc7c43c
+seq-window-short requests=180 log=29d4cbc5ad4c88b5 crawl=1f2e51ec547d4ebf pages=25:78eb9a9dac04ff17 points=69:9b0162f44620ff1a findings=20:25344da68bc7c43c
+seq-window-short requests=180 log=29d4cbc5ad4c88b5 crawl=50155000eb8ef469 pages=25:78eb9a9dac04ff17 points=69:9b0162f44620ff1a findings=20:25344da68bc7c43c
+seq-window-json requests=180 log=29d4cbc5ad4c88b5 crawl=50155000eb8ef469 pages=25:78eb9a9dac04ff17 points=69:9b0162f44620ff1a findings=20:25344da68bc7c43c
+seq-window-ra503 requests=214 log=eb392afcf50b6900 crawl=532e9ad9a2cff0bc pages=55:81e0d3d32b97bc86 points=71:eca7542035446697 findings=20:25344da68bc7c43c
+seq-bucket-html requests=126 log=8f202d4dcab18184 crawl=cc844623a2c5b1a5 pages=48:0b32ccb1b933e9f5 points=61:fa80008a1e323a2d findings=9:a55c66ed05069ecc
+seq-perpath-html requests=184 log=ded0c6fca7a59e59 crawl=3927c0095f455bf5 pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=11:2576008a323c0e19
+seq-perpath-short requests=173 log=743f8232dfbd1b3e crawl=0e9acf92d5ab7c60 pages=39:f62da127dabf0ad9 points=65:bc9c293bd2091c1f findings=11:2576008a323c0e19
+seq-perpath-echo requests=204 log=424feb9a1bcf9bf6 crawl=3927c0095f455bf5 pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=29:aa1b67d6a90ed48a
 seq-permanent-short requests=4 log=800066983e930f11 crawl=137c2aca9b0fff82 pages=0:e3b0c44298fc1c14 points=0:e3b0c44298fc1c14 findings=0:e3b0c44298fc1c14
 seq-permanent-html requests=5 log=928455036cb529f4 crawl=137c2aca9b0fff82 pages=1:cea80847f7ffbb05 points=1:46e2f8f9a0015f90 findings=0:e3b0c44298fc1c14
 seq-mixed requestsB=19 log=ba731150c587ec2b crawl=f2462fb6b8eed8a3 pages=53:78342b1a2fb2821e
-par-none requests=219 log=77d918aa29ea0364 crawl=- pages=56:c00c9b172df07df2 points=74:76fd8d4e5fa98741 findings=20:683a78889445fe19
-par-perpath-html requests=184 log=0dfbbdcaf835c4c8 crawl=- pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=11:25c5dd4f0bd54fd9
-par-perpath-short requests=173 log=97596478b930f2b4 crawl=- pages=39:f62da127dabf0ad9 points=65:bc9c293bd2091c1f findings=11:25c5dd4f0bd54fd9
-par-perpath-echo requests=204 log=bed070f9db579400 crawl=- pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=29:12d43159a3a95da6
+par-none requests=219 log=b7431dfe23723b3c crawl=- pages=56:c00c9b172df07df2 points=74:76fd8d4e5fa98741 findings=20:25344da68bc7c43c
+par-perpath-html requests=184 log=ded0c6fca7a59e59 crawl=- pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=11:2576008a323c0e19
+par-perpath-short requests=173 log=743f8232dfbd1b3e crawl=- pages=39:f62da127dabf0ad9 points=65:bc9c293bd2091c1f findings=11:2576008a323c0e19
+par-perpath-echo requests=204 log=424feb9a1bcf9bf6 crawl=- pages=49:ef4f2f9b32f2d58f points=66:d1ec1047efde9bde findings=29:aa1b67d6a90ed48a
 par-permanent-short requests=4 log=800066983e930f11 crawl=- pages=0:e3b0c44298fc1c14 points=0:e3b0c44298fc1c14 findings=0:e3b0c44298fc1c14
 par-mixed requestsB=22 log=0d6191b13dc7c740 crawl=- pages=53:78342b1a2fb2821e
