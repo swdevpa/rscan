@@ -491,6 +491,7 @@ func perHostCount(seeds []string) map[string]int {
 
 // 每个已发现主机的入口数: 默认 15; 调到 30 取 30 个 (每主机页数 100 的一半 50 没压住)。
 func TestHostEntriesRaisedTakesEffect(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts := capHostFixture(t, 3, 40)
 	tune := func(_ *config.Config, c *Crawler) { c.MaxPagesPerHost = 100 }
 
@@ -532,6 +533,7 @@ func TestHostEntriesRaisedTakesEffect(t *testing.T) {
 
 // 已发现主机合计入口数: 默认 300 (30 个主机 x 15 = 450 被压到 300); 调到 450 全部采纳。
 func TestHostEntriesTotalRaisedTakesEffect(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts := capHostFixture(t, 30, 15) // 每家恰好 15 个候选, 只有合计上限在挡
 	tune := func(_ *config.Config, c *Crawler) { c.MaxPagesPerHost = 100 }
 

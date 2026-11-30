@@ -75,6 +75,7 @@ func wktWellKnownHits(hosts []*wktSite) (total, hostsRead int) {
 // 预算够了 (150 以上) 抓满 121 个 —— 目标 1 + 首页 40 + 每主机两个链接页 80。
 // 修复后的下限就是这些数: 预算紧的时候这一步宁可不读, 也不能吃掉抓取的份额。
 func TestDiscoveredPhaseDoesNotStarveCrawlAtSmallBudget(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts, seedURLs := wktStarveFixture(t, 40)
 
 	for _, tc := range []struct {
@@ -125,6 +126,7 @@ func TestDiscoveredPhaseDoesNotStarveCrawlAtSmallBudget(t *testing.T) {
 // 每家 robots.txt 一次 + sitemap.xml 一次, 采纳的入口 (每家 /adm/ 和 /exp/) 都被抓到。
 // 没有预算限制 (MaxRequests <= 0) 时也一样。
 func TestDiscoveredPhaseIsUnchangedAtDefaultBudget(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts, seedURLs := wktStarveFixture(t, 40)
 
 	for _, budget := range []int{config.DefaultMaxRequests, 0} {
@@ -166,6 +168,7 @@ func TestDiscoveredPhaseIsUnchangedAtDefaultBudget(t *testing.T) {
 // 先把每家的读取上限压到 3 个请求 (robots.txt + 至多 2 个 sitemap), 40 x 3 = 120 恰好装下, 主机一个不少。
 // 预算 3000 的份额是 60 个, 每家 3 个只装得下 20 个主机: 读前 20 个 (按 SeedURLs 的顺序), 其余不读。
 func TestDiscoveredPhaseScalesToTheBudgetShare(t *testing.T) {
+	wktNeedsOwnHosts(t)
 	apex, hosts, seedURLs := wktStarveFixture(t, 40)
 
 	for _, tc := range []struct {
