@@ -328,8 +328,12 @@ type CrawlLedger struct {
 	Excluded int `json:"excluded,omitempty"`
 	NonHTTP  int `json:"non_http,omitempty"`
 	// Dangerous 是因命中破坏性关键字 (登出、删除一类) 没有访问的不同链接数, 附最多 20 个样本。
-	Dangerous     int               `json:"dangerous,omitempty"`
-	DangerSamples []DangerousSample `json:"danger_samples,omitempty"`
+	Dangerous int `json:"dangerous,omitempty"`
+	// ReadOnlySkipped is the number of distinct write requests (POST forms,
+	// JSON bodies) that were not tested because the scan is read-only.
+	ReadOnlySkipped int               `json:"read_only_skipped,omitempty"`
+	ReadOnlySamples []string          `json:"read_only_samples,omitempty"`
+	DangerSamples   []DangerousSample `json:"danger_samples,omitempty"`
 	// 下面几项是各道上限挡下的地址数, 与 Coverage 里的同名字段是同一批数字。
 	PageCapped  int `json:"page_capped,omitempty"`
 	DepthCapped int `json:"depth_capped,omitempty"`

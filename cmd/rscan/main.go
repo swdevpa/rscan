@@ -44,6 +44,7 @@ type flags struct {
 	browserPool   int
 	stored        bool
 	noPath        bool
+	testPost      bool
 	noCombo       bool
 	sequential    bool
 	parallelDOM   bool
@@ -168,6 +169,8 @@ func newRootCmd() *cobra.Command {
 		"在侦察之外继续发送攻击载荷并用浏览器验证执行。会暴露扫描特征, 仅建议在自有环境使用")
 	fs.BoolVar(&f.noHeaders, "no-headers", false,
 		"不把 Referer、User-Agent 等请求头作为注入点")
+	fs.BoolVar(&f.testPost, "test-post", false,
+		"同时检测 POST 表单与 JSON 接口等写入类请求 (默认关闭: 探针虽无害, 表单却是真的提交了)")
 
 	fs.IntVar(&f.maxHosts, "max-hosts", 40, "通配符扫描时最多扫几个主机, 按发现顺序取")
 	fs.IntVar(&f.pagesPerHost, "pages-per-host", 40, "通配符扫描时单个主机最多抓几页, 0 表示不限")
@@ -271,6 +274,8 @@ func buildConfig(args []string, f *flags) (*config.Config, error) {
 	cfg.Timeout = f.timeout
 	cfg.Cookies = f.cookie
 	cfg.TestHeaders = !f.noHeaders
+	// --stored has to submit forms to plant its seeds, so it implies --test-post.
+	cfg.ReadOnly = !f.testPost && !f.stored
 	cfg.EnableStored = f.stored
 	cfg.TestPath = !f.noPath
 	cfg.TestCombo = !f.noCombo

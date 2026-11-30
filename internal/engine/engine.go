@@ -618,6 +618,13 @@ func reportLedger(d *report.Diagnostics, pages int, sink Sink) {
 			}
 			add("说明: 有 %d 个地址命中破坏性关键字 (登出、删除一类), 按只读约定没有访问, 例如: %s。", c.Dangerous, strings.Join(ex, "; "))
 		}
+		if c.ReadOnlySkipped > 0 {
+			ex := c.ReadOnlySamples
+			if len(ex) > ledgerFoldsShown {
+				ex = ex[:ledgerFoldsShown]
+			}
+			add("说明: 有 %d 个写入类请求 (POST 表单、JSON 接口) 按只读约定没有检测, 例如: %s。要检测它们加 --test-post (会向目标提交数据)。", c.ReadOnlySkipped, strings.Join(ex, "; "))
+		}
 		if c.LeftoverAtStop > 0 || c.LeftoverSeeds > 0 {
 			add("说明: 扫描被中断时, 还有 %d 个已发现的地址排在队列里没来得及抓取 (另有 %d 个后到的种子没来得及处理)。", c.LeftoverAtStop, c.LeftoverSeeds)
 		}

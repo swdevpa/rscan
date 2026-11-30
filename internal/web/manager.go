@@ -626,6 +626,8 @@ func buildScanConfig(req ScanRequest) (*config.Config, engine.Options, error) {
 	// 放在按钮后面太容易误点; 后者会往目标系统写数据。两件事都该在
 	// 命令行上显式要求 (--confirm / --stored), 不该是界面上的一个勾。
 	cfg.EnableStored = false
+	// Same reasoning for POST forms: submitting them writes to the target.
+	cfg.ReadOnly = true
 	cfg.VerifyExec = !req.NoBrowser
 	cfg.EnableDOM = !req.NoBrowser
 

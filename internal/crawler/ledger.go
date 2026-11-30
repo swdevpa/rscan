@@ -125,19 +125,21 @@ type Ledger struct {
 	status   map[string]int
 
 	// 发现的地址去了哪里。
-	seen          map[uint64]struct{}
-	sigFolded     int
-	foldOverflow  int
-	folds         map[string]*foldStat
-	outOfScope    int
-	hosts         map[string]int
-	hostsOverflow int
-	excluded      int
-	nonHTTP       int
-	dangerous     int
-	danger        []report.DangerousSample
-	leftover      int
-	leftoverSeeds int
+	seen            map[uint64]struct{}
+	sigFolded       int
+	foldOverflow    int
+	folds           map[string]*foldStat
+	outOfScope      int
+	hosts           map[string]int
+	hostsOverflow   int
+	excluded        int
+	nonHTTP         int
+	dangerous       int
+	readOnly        int
+	readOnlySamples []string
+	danger          []report.DangerousSample
+	leftover        int
+	leftoverSeeds   int
 
 	// 渲染账。
 	render    report.RenderLedger
@@ -528,6 +530,20 @@ func (l *Ledger) noteDangerous(link, keyword string) {
 	}
 }
 
+// noteReadOnly counts a write request (POST form, JSON body) that was not
+// turned into injection points because the scan is read-only.
+func (l *Ledger) noteReadOnly(req string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.firstSeen('w', req) {
+		return
+	}
+	l.readOnly++
+	if len(l.readOnlySamples) < maxDangerSamples {
+		l.readOnlySamples = append(l.readOnlySamples, clipClone(req, maxLedgerURLLen))
+	}
+}
+
 // noteSigFold 记一条因"同一端点形状已抓满"被折叠的地址。
 func (l *Ledger) noteSigFold(sig, example string) {
 	// 键只截短、不复制: 每条被折叠的地址都会走到这里, 绝大多数命中已有的形状, 查表不该分配内存。
@@ -743,6 +759,8 @@ func (l *Ledger) snapshot(cl report.CrawlLedger, sibling func(host string) bool)
 	cl.Excluded = l.excluded
 	cl.NonHTTP = l.nonHTTP
 	cl.Dangerous = l.dangerous
+	cl.ReadOnlySkipped = l.readOnly
+	cl.ReadOnlySamples = append([]string(nil), l.readOnlySamples...)
 	cl.DangerSamples = append([]report.DangerousSample(nil), l.danger...)
 	cl.LeftoverAtStop = l.leftover
 	cl.LeftoverSeeds = l.leftoverSeeds
