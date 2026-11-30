@@ -460,13 +460,145 @@ Scan a system that needs a login:
 ./rscan https://app.example.com/ --cookie "session=abc123" -H "X-Tenant-Id: 88"
 ```
 
-Scan inside a bug bounty program that requires an identifying User-Agent, a
-custom header and a rate limit, without telling third-party archives about the
-target:
+For scans inside a bug bounty program, see
+[Using rscan in bug bounty programs](#using-rscan-in-bug-bounty-programs).
+
+---
+
+## Using rscan in bug bounty programs
+
+This section is about YesWeHack, HackerOne and Intigriti. The three platforms
+do not set the testing rules themselves: **each program does**, on its program
+page. Rules differ between two programs on the same platform more than between
+the platforms. Read the program page first and translate each rule into a
+flag. Where the program page and this section disagree, the program page wins.
+
+### Before the first request
+
+Check these on the program page. If one of them cannot be met, do not run the
+scanner against that program.
+
+1. **Is automated scanning allowed at all?** Some programs forbid scanners or
+   automated tools outright. rscan is one.
+2. **Is the host in scope?** Compare with the scope list, including the
+   out-of-scope list. A wildcard scan is only correct when the program lists a
+   wildcard such as `*.example.com`.
+3. **Is XSS a qualifying class?** Some programs exclude reflected XSS, or pay
+   only with a demonstrated impact.
+4. **Which identification is required?** A User-Agent, a custom header, or
+   both.
+5. **Which rate limit applies?** Per second or per minute.
+6. **Are there further conditions?** A VPN or fixed source IP, test accounts
+   created with the platform's email alias, a maximum number of accounts,
+   hours during which testing is allowed.
+
+### From program rule to flag
+
+| Program rule | Flag | What to know |
+| --- | --- | --- |
+| Identifying User-Agent | `--user-agent "<value>"` | Sent on every request, including the browser's. Never replaced by a probe in this fork |
+| Identifying header | `-H "<Name>: <value>"` | Same. Repeatable |
+| Rate limit of N requests per second | `--rate <below N> --no-browser` | See "Rate limits" below |
+| Rate limit per minute | `--rate <N/60, rounded down>` | Fractions work: 45 per minute is `--rate 0.7` |
+| Only listed hosts in scope | pass each host as a target, no wildcard | The scope is the target host **and all its subdomains** |
+| Only some paths in scope | `--url-file` with `--include '<regex>'` | There is no path allow-list; `--include` is the tool for it |
+| Hosts or paths out of scope | `--exclude '<regex>'` | Repeatable |
+| No data may be written | the default | Do not add `--test-post`, `--stored` or `--blind-url` |
+| No attack payloads or no "aggressive" testing | the default | Do not add `--confirm` or `--param-fuzz` |
+| Do not disclose the target to third parties | `--no-passive` | Otherwise the domain is sent to Wayback, Common Crawl, OTX and URLScan |
+| Testing with a login | `--cookie "<session>"` | Use an account you created for this program |
+| Fixed source IP or VPN | none | Connect the VPN on the machine before starting. There is no proxy flag: the HTTP client honours the `HTTP_PROXY` and `HTTPS_PROXY` environment variables, but rscan passes no proxy setting to the headless browser, so combine a proxy with `--no-browser` |
+
+How the identification usually looks, as examples only. The exact name and
+value are on the program page:
+
+| Platform | Typical form of the rule | Email alias for test accounts |
+| --- | --- | --- |
+| YesWeHack | A User-Agent or header that contains your YesWeHack username | `<username>@yeswehack.ninja` |
+| HackerOne | A header such as `X-HackerOne-Research: <username>` | `<username>@wearehackerone.com` |
+| Intigriti | A User-Agent or header that contains your Intigriti username | `<username>@intigriti.me` |
+
+### Rate limits
+
+Four properties of the limiter matter for a program rule. The numbers were
+measured on the bundled test app with this fork.
+
+- **`--rate` is one global limit**, not one per host. A wildcard scan over
+  forty hosts shares it.
+- **It allows a short burst.** With `--rate 2` the average was 2.04 requests
+  per second and the busiest second had 3. Set the value below the program's
+  limit, not at it.
+- **Requests made by the headless browser are not limited** and do not count
+  against `--max-requests`. With `--rate 2` and the browser on, the average
+  was 2.49 per second and the busiest second had 5. Under a strict limit, use
+  `--no-browser`. That also turns off DOM detection and rendering.
+- **The scanner does not slow down on HTTP 429.** It counts rate-limited
+  responses and names them in the report, but keeps its pace. If the report
+  shows 429 responses, stop and lower `--rate`.
+
+### Three ways to run it
+
+**Strict program.** A required User-Agent and header, a low rate limit, no
+third parties, no browser:
 
 ```bash
-./rscan https://target.example.com/ --user-agent "my-required-ua" -H "X-Bug-Bounty: my-handle" --rate 2 --no-passive
+./rscan https://app.example.com/ --user-agent "<required-ua>" -H "<Required-Header>: <value>" --rate 1.5 -c 2 --no-browser --no-passive --no-headers
 ```
+
+**Path-based scope.** Only some paths of a host are in scope. Put the known
+in-scope URLs into a file and restrict the scan to the path:
+
+```bash
+./rscan --url-file inscope-urls.txt --include '^https://app\.example\.com/portal/' --user-agent "<required-ua>" --rate 1.5 -c 2 --no-browser --no-passive --no-headers
+```
+
+**Permissive program.** Wildcard scope, no strict rate limit, scanners
+allowed. The browser is on, so DOM XSS is covered:
+
+```bash
+./rscan "*.example.com" --user-agent "<required-ua>" --rate 5 -c 5 --browser-tabs 5 --max-hosts 20 --pages-per-host 40 --no-headers
+```
+
+`--no-headers` is in all three on purpose. A value reflected from `Referer`,
+`User-Agent` or `X-Forwarded-For` is rarely exploitable, because an attacker
+cannot set these headers in a victim's browser. Such a finding needs a second
+step, for example a cache that stores the response, before it is worth a
+report.
+
+### From a finding to a report
+
+rscan's default output is a lead, not a report. The confidence
+"injectable, no payload sent" means that the context and the surviving
+characters make an injection possible. It does not mean that code ran. All
+three platforms expect a proof of concept that a triager can replay.
+
+1. **Open the probe URL** from the report and look at the reflection in the
+   page source.
+2. **Build the payload by hand** from the suggested ones and the surviving
+   characters. This is the step rscan leaves to you.
+3. **Show execution in a current browser**, with a harmless payload such as
+   `alert(document.domain)`, on your own account or session.
+4. **Check that the origin matters.** XSS on a sandbox domain or a domain
+   without sessions has little impact.
+5. **Check the exclusions of the program** again: self-XSS, XSS that needs an
+   outdated browser, or XSS behind an unlikely user interaction are commonly
+   excluded.
+
+Findings that are not reportable as they are:
+
+| Finding | What is missing |
+| --- | --- |
+| "injectable", no payload sent | Execution in a browser |
+| DOM flow from `localStorage` or `document.cookie` | A way for an attacker to write that value in the victim's browser |
+| DOM flow from `postMessage`, confidence "possible" | A page of another origin that can send the message, and a check that the handler does not verify the origin |
+| Prototype pollution | A gadget that turns the polluted property into script execution |
+| Reflection in a request header | A way to set that header for a victim, such as cache poisoning |
+| Client-side template injection without execution | A working expression for the framework version in use |
+
+Using `--confirm` to get the proof is the tool's shortcut for step 3. It sends
+attack payloads to the target and exposes the scan to a WAF. Use it on a
+program only when the program allows automated exploitation attempts; doing
+step 3 by hand on the single finding is the safer default.
 
 ---
 
@@ -1027,6 +1159,11 @@ first and the evasive one only after a block.
 - **JSON endpoints cannot be verified in the browser.** A JSON request body
   cannot be replayed as a form, so in `--confirm` mode such results stay at
   "probable".
+- **The rate limit does not cover the browser, and there is no back-off.**
+  Requests made by the headless browser bypass `--rate`, and the scanner does
+  not slow down on HTTP 429.
+- **No proxy flag.** The HTTP client honours `HTTP_PROXY` and `HTTPS_PROXY`;
+  the headless browser gets no proxy setting from rscan.
 - **Scope is host-based.** There is no allow-list for single paths; use
   `--include`, `--exclude` and `--url-file`.
 - **Output language.** CLI messages, reports and the live output files are in
