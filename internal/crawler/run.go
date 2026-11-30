@@ -459,6 +459,10 @@ func (c *Crawler) addPointsForRequest(r *model.Request, loc model.ParamLocation)
 	if len(names) == 0 {
 		return
 	}
+	if c.cfg.ReadOnly && r.Method != "" && r.Method != http.MethodGet && r.Method != http.MethodHead {
+		c.ledger.noteReadOnly(r.Method + " " + r.URL)
+		return
+	}
 	// 端点签名仍然登记, 它用来统计"发现了多少个不同端点"
 	c.takeSignature(endpointSignature(r.Method, r.URL, names))
 
@@ -485,6 +489,9 @@ func (c *Crawler) addPointsForRequest(r *model.Request, loc model.ParamLocation)
 	// 请求头注入点按端点挂一次即可
 	if c.cfg.TestHeaders {
 		for _, h := range injectableHeaders {
+			if c.cfg.PinnedHeader(h) {
+				continue
+			}
 			if !c.takeParam(r.Method, r.URL, model.LocHeader, h) {
 				continue
 			}

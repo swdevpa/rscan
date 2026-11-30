@@ -40,13 +40,19 @@ type Config struct {
 	UserAgent string
 
 	// ---- 检测 ----
-	SkipParams   []string // 不注入的参数名, 如 csrf_token
-	TestHeaders  bool     // 是否把 Referer/UA 等请求头也当注入点
-	EnableDOM    bool     // 是否做 DOM XSS 运行时污点检测
-	EnableStored bool     // 是否做存储型两阶段检测
-	VerifyExec   bool     // 是否用无头浏览器验证实际执行
-	BrowserPath  string   // Chrome/Edge 可执行文件路径, 空则自动探测
-	BrowserPool  int      // 浏览器标签页并发数
+	SkipParams  []string // 不注入的参数名, 如 csrf_token
+	TestHeaders bool     // 是否把 Referer/UA 等请求头也当注入点
+	// ReadOnly drops every injection point whose request is not GET or HEAD
+	// (POST forms, JSON bodies seen at runtime). A harmless probe in a POST
+	// form is still a submitted form: a comment, a contact request, an order.
+	// Off in Default() so library callers and tests keep the old behaviour;
+	// the CLI and the web UI turn it on unless asked otherwise.
+	ReadOnly     bool
+	EnableDOM    bool   // 是否做 DOM XSS 运行时污点检测
+	EnableStored bool   // 是否做存储型两阶段检测
+	VerifyExec   bool   // 是否用无头浏览器验证实际执行
+	BrowserPath  string // Chrome/Edge 可执行文件路径, 空则自动探测
+	BrowserPool  int    // 浏览器标签页并发数
 
 	// ---- 输出 ----
 	OutJSON string
@@ -460,6 +466,24 @@ func (c *Config) SkipParam(name string) bool {
 		if strings.ToLower(s) == low {
 			return true
 		}
+	}
+	return false
+}
+
+// PinnedHeader reports whether the user fixed this request header.
+//
+// Bug bounty programs often require an identifying User-Agent or a custom
+// header on every request. A header probe replaces the header's value with
+// the probe string, so a pinned header must never be used as an injection
+// point: that one request would go out without the required value.
+func (c *Config) PinnedHeader(name string) bool {
+	for k := range c.Headers {
+		if strings.EqualFold(k, name) {
+			return true
+		}
+	}
+	if strings.EqualFold(name, "User-Agent") {
+		return c.UserAgent != "" && c.UserAgent != DefaultUserAgent
 	}
 	return false
 }
